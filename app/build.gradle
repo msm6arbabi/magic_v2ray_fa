@@ -1,0 +1,151 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Version comes from the module's own module.prop so the APK and the module
+// payload it installs can never disagree.
+def modProp = { String key ->
+    def m = file("$rootDir/module/module.prop").text =~ /(?m)^${key}=(.*)$/
+    return m.find() ? m.group(1).trim() : null
+}
+
+def genRes = layout.buildDirectory.dir("generated/module-res").get().asFile
+
+android {
+    namespace 'com.huskydg.magicv2ray'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.huskydg.magicv2ray'
+        minSdk 26
+        targetSdk 34
+        versionCode modProp('versionCode').toInteger()
+        versionName modProp('version').split(' & ')[0]
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // xray / xhuskydg_helper (curl is built into it) ship as libxray.so etc. in jniLibs. They are
+    // real executables, not JNI libraries: keep them byte-for-byte (no strip) and
+    // have the package manager extract them so root can copy them out.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            keepDebugSymbols += ['**/*.so']
+        }
+    }
+
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'
+            universalApk true
+        }
+    }
+
+    signingConfigs {
+        release {
+            def ks = System.getenv('MV_KEYSTORE')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('MV_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('MV_KEY_ALIAS')
+                keyPassword System.getenv('MV_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Without a release keystore, sign with the debug key so the APK installs.
+            signingConfig System.getenv('MV_KEYSTORE') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    sourceSets {
+        main {
+            // Java resources land at the root of the APK. That is where the module
+            // installer files live, which is what lets the APK be flashed as a zip.
+            resources.srcDir genRes
+        }
+    }
+
+    buildFeatures {
+        aidl true      // IHotspotService (Shizuku UserService)
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+dependencies {
+    // Persistent root shells instead of one `su` process per command.
+    implementation 'com.github.topjohnwu.libsu:core:6.0.0'
+    // ProxyController: route the provider mini browser through the engine's SOCKS inbound.
+    implementation 'androidx.webkit:webkit:1.12.1'
+    // Share proxy via Shizuku (non-root hotspot sharing)
+    // androidx.annotation is annotations only (nothing at runtime): excluded, androidx.webkit brings what it needs.
+    implementation('dev.rikka.shizuku:api:13.1.5') { exclude group: 'androidx.annotation' }
+    implementation('dev.rikka.shizuku:provider:13.1.5') { exclude group: 'androidx.annotation' }
+    // Share proxy without Shizuku: on-device adb pairing / Wireless debugging client (JitPack, see settings.gradle).
+    // CHECK the tag exists on JitPack when you sync; 3.1.1 is the one the pairing issue #40 was reported against.
+    implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
+    // libadb's same-device pairing needs the hidden Conscrypt.exportKeyingMaterial (see HiddenApi.java).
+    implementation 'org.lsposed.hiddenapibypass:hiddenapibypass:4.3'
+}
+
+// The APK doubles as a flashable module zip (rename .apk -> .zip). Magisk,
+// KernelSU and APatch look for these at the zip root, so they are packaged as Java
+// resources, straight from module/ (single source of truth for the module):
+//   META-INF/com/google/android/{update-binary,updater-script}, customize.sh,
+//   module.prop, service.sh, uninstall.sh, action.sh,
+//   bin/geoip.dat, bin/geosite.dat
+// The executables are the lib/<abi>/lib*.so entries (see jniLibs below).
+tasks.register('stageModuleAssets', Sync) {
+    into genRes
+    from("$rootDir/module") {
+        include 'customize.sh', 'service.sh', 'uninstall.sh', 'action.sh', 'module.prop'
+    }
+    from("$rootDir/module/META-INF") {
+        include 'com/google/android/update-binary', 'com/google/android/updater-script'
+        into 'META-INF'
+    }
+    from("$rootDir/module/bin") {
+        include 'geoip.dat', 'geosite.dat'
+        into 'bin'
+    }
+}
+
+// The native binaries are produced by ./build.sh (downloads Xray-core, builds
+// xhuskydg_helper with the NDK). Fail early with a clear message if they are absent.
+tasks.register('checkNativeLibs') {
+    doFirst {
+        def missing = []
+        ['arm64-v8a', 'armeabi-v7a', 'x86_64', 'x86'].each { abi ->
+            ['libxray.so', 'libxhuskydg_helper.so', 'libbusybox.so'].each { lib ->
+                if (!file("src/main/jniLibs/$abi/$lib").isFile()) missing << "$abi/$lib"
+            }
+        }
+        if (missing) {
+            throw new GradleException("Missing native binaries in app/src/main/jniLibs: ${missing.join(', ')}\n" +
+                    "Run ./build.sh first.")
+        }
+        ['geoip.dat', 'geosite.dat'].each { f ->
+            if (!file("$rootDir/module/bin/$f").isFile()) throw new GradleException("Missing module/bin/$f")
+        }
+    }
+}
+
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn 'stageModuleAssets', 'checkNativeLibs'
+}
+tasks.matching { (it.name.startsWith('merge') && (it.name.endsWith('Assets') || it.name.endsWith('JavaResource'))) || (it.name.startsWith('process') && it.name.endsWith('JavaRes')) }.configureEach {
+    dependsOn 'stageModuleAssets'
+}

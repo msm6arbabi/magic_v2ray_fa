@@ -1,0 +1,20 @@
+/dist
+/module/bin/*/xray
+/module/bin/*/xray.version
+/module/bin/*/xhuskydg_helper
+/module/bin/*/xhuskydg_helper.version
+/module/bin/*/busybox
+
+# Android app
+/app/src/main/jniLibs/
+/app/build/
+/build/
+.gradle/
+local.properties
+*.jks
+*.keystore
+MV2R_KEYSTORE.env
+
+# curl applet: downloaded BoringSSL + compiled objects
+/native/curl/.deps/
+/native/curl/.build/

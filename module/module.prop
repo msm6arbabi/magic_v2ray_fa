@@ -1,0 +1,8 @@
+id=magic_v2ray
+name=Magic V2Ray FA
+version=v5.2-farsi
+versionCode=222
+author=HuskyDG @vincentng295 | Farsi: Meysam
+description=نسخهٔ فارسی - پروکسی شفاف سیستمی Xray-core با اپ مدیریت کامل. بعد از نصب روی Action بزنید تا اپ را بگیرید.
+updateJson=https://github.com/msm6arbabi/magic_v2ray_fa/releases/latest/download/update.json
+debug=0

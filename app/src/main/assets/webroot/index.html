@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic V2Ray Control Board</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="theme.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="header-top-row">
+                <div style="min-width: 0; flex: 1;">
+                    <h1>Magic V2Ray</h1>
+                </div>
+                <div class="header-actions">
+                <div class="lang-switcher">
+                    <select id="lang-select" onchange="changeLanguage(this.value)" style="padding: 4px 8px; border-radius: 4px; background: var(--md-surface-2); color: var(--md-on-surface); border: 1px solid var(--md-outline-variant);">
+                        <option value="auto" data-i18n="lang_auto">Auto (system)</option>
+                        <option value="en">English</option>
+                        <option value="vi">Tiếng Việt</option>
+                        <option value="zh">简体中文</option>
+                        <option value="zh-tw">繁體中文</option>
+                        <option value="ru">Русский</option>
+                    </select>
+                </div>
+                <div class="tab-menu">
+                    <button type="button" id="tab-menu-btn" class="tab-menu-btn"
+                            aria-haspopup="menu" aria-expanded="false" aria-controls="tab-menu"
+                            data-i18n-aria="tab_menu" aria-label="Menu" onclick="toggleTabMenu(event)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                    </button>
+                    <div id="tab-menu" class="tab-menu-dropdown" role="menu" aria-labelledby="tab-menu-btn">
+                        <button type="button" role="menuitem" class="tab-menu-item active" aria-current="page" data-tab="tab-dashboard" onclick="switchTab('tab-dashboard', event)" data-i18n="tab_dashboard">Dashboard</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-settings" onclick="switchTab('tab-settings', event)" data-i18n="tab_settings">Traffic Settings</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-network" onclick="switchTab('tab-network', event)" data-i18n="tab_network">Network Settings</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-exclude" onclick="switchTab('tab-exclude', event)" data-i18n="tab_exclude">Exclude Apps</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-access" onclick="switchTab('tab-access', event)" data-i18n="tab_access">Access permissions</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-routing" onclick="switchTab('tab-routing', event)" data-i18n="tab_routing">Routing Settings</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-hosts" onclick="switchTab('tab-hosts', event)" data-i18n="tab_hosts">Custom Hosts</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-log" onclick="switchTab('tab-log', event)" data-i18n="tab_log">Xray Log</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-latency" onclick="switchTab('tab-latency', event)" data-i18n="tab_latency">Network Latency</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-traffic" onclick="switchTab('tab-traffic', event)" data-i18n="tab_traffic">Traffic Monitor</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-appsettings" onclick="switchTab('tab-appsettings', event)" data-i18n="tab_appsettings">App Settings</button>
+                        <button type="button" role="menuitem" class="tab-menu-item" data-tab="tab-about" onclick="switchTab('tab-about', event)" data-i18n="tab_about">About</button>
+                    </div>
+                </div>
+                </div>
+            </div>
+            <div class="header-top-row">
+              <div style="flex: 1; min-width: 0;">
+                <div class="status-badge" id="service-status" role="button" tabindex="0"
+                        onclick="openProxyInfo()"
+                        onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openProxyInfo();}">Status: Checking...</div>
+                <div class="status-ip" id="status-ip" data-i18n="status_ip_hint">Tap the status to check</div>
+              </div>
+            </div>
+            <section class="control-actions header-control-actions">
+                <button class="btn btn-start" onclick="toggleService('start')" data-i18n="btn_start">Start Engine</button>
+                <button class="btn btn-stop" onclick="toggleService('stop')" data-i18n="btn_stop">Stop Engine</button>
+            </section>
+        </header>
+
+        <div id="tab-dashboard" class="tab-content active">
+            <div id="update-banner" class="ext-banner update-banner" style="display:none;">
+                <div class="ext-banner-text">
+                    <strong id="update-banner-title"></strong>
+                    <small id="update-banner-sub"></small>
+                </div>
+                <div class="update-actions">
+                    <button type="button" class="btn btn-secondary" id="update-banner-later" data-i18n="btn_update_later">Later</button>
+                    <button type="button" class="btn btn-primary" id="update-banner-dl" data-i18n="btn_update_download">Update now</button>
+                </div>
+            </div>
+            <div id="ext-banner" class="ext-banner" style="display:none;">
+                <div class="ext-banner-text">
+                    <strong id="ext-banner-name"></strong>
+                    <small id="ext-banner-from"></small>
+                </div>
+                <button class="btn btn-stop" onclick="endExternalSession()" data-i18n="ext_btn_disconnect">Disconnect</button>
+            </div>
+            <div class="dash-head">
+                <h3 id="dash-title" class="dash-title" data-i18n="categories_title">Connection categories</h3>
+                <div class="dash-more">
+                    <button type="button" id="dash-more-btn" class="dash-more-btn"
+                            aria-haspopup="menu" aria-expanded="false" aria-controls="dash-more-menu"
+                            data-i18n-aria="tab_menu" aria-label="Menu" onclick="toggleDashMenu(event)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+                    </button>
+                    <div id="dash-more-menu" class="dash-more-menu" role="menu" aria-labelledby="dash-more-btn" onclick="event.stopPropagation()">
+                        <div id="dash-import-items">
+                            <button type="button" role="menuitem" class="dash-menu-item dash-menu-item-main" onclick="toggleImportCard(); closeDashMenu();" data-i18n="import_title">Import configuration profile</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="importFromClipboard(); closeDashMenu();" data-i18n="import_from_clipboard">Import from Clipboard</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="importFromFile(); closeDashMenu();" data-i18n="import_from_file">Import from File</button>
+                            <div class="dash-menu-divider" role="separator"></div>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openAddCategoryModal(); closeDashMenu();" data-i18n="add_category">Add category</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openAddProviderModal(); closeDashMenu();" data-i18n="add_provider_site">Add provider website</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openPolicyGroupModal(); closeDashMenu();" data-i18n="add_policy_group">Add policy group</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openProxyChainModal(); closeDashMenu();" data-i18n="add_proxy_chain">Add Proxy Chain</button>
+                            <div class="dash-menu-divider" role="separator"></div>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('vmess'); closeDashMenu();" data-i18n="add_vmess">Add VMess</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('vless'); closeDashMenu();" data-i18n="add_vless">Add VLESS</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('trojan'); closeDashMenu();" data-i18n="add_trojan">Add Trojan</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('shadowsocks'); closeDashMenu();" data-i18n="add_shadowsocks">Add Shadowsocks</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('wireguard'); closeDashMenu();" data-i18n="add_wireguard">Add WireGuard</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('hysteria2'); closeDashMenu();" data-i18n="add_hysteria2">Add Hysteria2</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('masque'); closeDashMenu();" data-i18n="add_masque">Add MASQUE</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('socks'); closeDashMenu();" data-i18n="add_socks">Add SOCKS</button>
+                            <button type="button" role="menuitem" class="dash-menu-item" onclick="openNewNodeModal('http'); closeDashMenu();" data-i18n="add_http">Add HTTP Proxy</button>
+                            <div class="dash-menu-divider" role="separator"></div>
+                        </div>
+                        <div class="setting-item-row toggle-row">
+                            <label for="set-promode"><span data-i18n="lbl_promode">Professional Mode</span><small data-i18n="desc_promode">Write config.json by hand instead of picking a node</small></label>
+                            <input type="checkbox" id="set-promode" onchange="toggleProMode(this)">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <section id="pro-config-section" class="pro-config-section dash-card" style="display:none;">
+                <details class="pro-doc" open>
+                    <summary data-i18n="pro_doc_title">Read this before editing</summary>
+                    <ul>
+                        <li data-i18n="pro_doc_fwmark">fwmark 255</li>
+                        <li data-i18n="pro_doc_tun">tun-in</li>
+                        <li data-i18n="pro_doc_socks">socks-test-in</li>
+                        <li data-i18n="pro_doc_direct">direct / block</li>
+                        <li data-i18n="pro_doc_dns">DNS</li>
+                        <li data-i18n="pro_doc_tabs">Other tabs</li>
+                    </ul>
+                </details>
+                <textarea id="pro-config-input" class="pro-config-input" spellcheck="false" autocomplete="off" autocapitalize="off" data-i18n-placeholder="pro_placeholder" placeholder="Paste your full Xray config.json here..."></textarea>
+                <div class="pro-btn-row">
+                    <button class="btn btn-primary" onclick="applyCustomConfig()" data-i18n="btn_pro_apply">Save &amp; Apply</button>
+                    <button class="btn btn-secondary" onclick="validateCustomConfigUi()" data-i18n="btn_pro_validate">Validate</button>
+                    <button class="btn btn-secondary" onclick="formatCustomConfig()" data-i18n="btn_pro_format">Format JSON</button>
+                    <button class="btn btn-secondary" onclick="loadCustomConfigTemplate()" data-i18n="btn_pro_template">Load Template</button>
+                </div>
+            </section>
+
+            <section class="import-section dash-card" id="import-section" style="display:none;">
+                <textarea id="import-input" data-i18n-placeholder="import_placeholder" placeholder="Paste Sub Link (https://...) or Manual String (vless://, vmess://, trojan://) here..."></textarea>
+                <div class="import-btn-row">
+                    <button class="btn btn-primary btn-import-main" onclick="processImport()" data-i18n="btn_import">Process Connection Link</button>
+                </div>
+                <input type="file" id="import-file-input" accept=".txt,.conf,.json" style="display:none;" onchange="handleFileImport(event)">
+            </section>
+
+            <section class="profiles-section" id="profiles-section">
+                <div id="profiles-container"></div>
+            </section>
+        </div>
+
+        <div id="tab-settings" class="tab-content">
+            <section class="settings-form-panel">
+                <h3 data-i18n="adv_settings_title">Advanced Engine Settings</h3>
+                
+                <div class="settings-group-box">
+                    <h4 data-i18n="group_routing">Routing & Core Protocol</h4>
+                    
+                    <div class="setting-item-row">
+                        <label data-i18n="lbl_loglevel">Level Logging</label>
+                        <select id="set-loglevel">
+                            <option value="none">None</option>
+                            <option value="debug">Debug</option>
+                            <option value="info">Info</option>
+                            <option value="warning">Warning</option>
+                            <option value="error">Error</option>
+                        </select>
+                    </div>
+
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-sniffing"><span data-i18n="lbl_sniffing">Enable Sniffing</span><small data-i18n="desc_sniffing">Sniff domains from packet stream</small></label>
+                        <input type="checkbox" id="set-sniffing">
+                    </div>
+
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-routeonly"><span data-i18n="lbl_routeonly">Enable RouteOnly</span><small data-i18n="desc_routeonly">Only sniff for route filtering</small></label>
+                        <input type="checkbox" id="set-routeonly">
+                    </div>
+
+                    <div class="setting-item-row">
+                        <label for="set-query-strategy"><span data-i18n="lbl_query_strategy">DNS query strategy</span><small data-i18n="desc_query_strategy">Which IP record types Xray's DNS module queries (A / AAAA)</small><small class="routing-strategy-hint" id="query-strategy-hint" data-i18n="hint_qs_useipv4"></small></label>
+                        <select id="set-query-strategy" onchange="syncQueryStrategyHint()">
+                            <option value="UseIP">UseIP</option>
+                            <option value="UseIPv4">UseIPv4</option>
+                            <option value="UseIPv6">UseIPv6</option>
+                            <option value="UseSystem">UseSystem</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <div class="setting-item-row toggle-row">
+                        <h4 data-i18n="group_mux">Multiplexing (MUX)</h4>
+                        <input type="checkbox" id="set-mux" onchange="toggleSubSettingField('set-mux', 'mux-sub-fields')">
+                    </div>
+                    <div id="mux-sub-fields" class="sub-setting-panel">
+                        <div class="setting-item-row">
+                            <label data-i18n="lbl_mux_concurrency">Max Concurrency Connections</label>
+                            <input type="number" id="set-mux-connections" min="1" max="1024" value="8">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <div class="setting-item-row toggle-row">
+                        <h4 data-i18n="group_fragment">Firewall Fragment (Anti-DPI)</h4>
+                        <input type="checkbox" id="set-fragment" onchange="toggleSubSettingField('set-fragment', 'fragment-sub-fields')">
+                    </div>
+                    <div id="fragment-sub-fields" class="sub-setting-panel">
+                        <div class="setting-item-row">
+                            <label data-i18n="lbl_frag_packets">Fragment Packets Target</label>
+                            <select id="set-fragment-packets">
+                                <option value="tlshello">tlshello</option>
+                            </select>
+                        </div>
+                        <div class="setting-item-row">
+                            <label data-i18n="lbl_frag_length">Fragment Length (min-max)</label>
+                            <input type="text" id="set-fragment-length" placeholder="50-100">
+                        </div>
+                        <div class="setting-item-row">
+                            <label data-i18n="lbl_frag_interval">Fragment Interval (min-max)</label>
+                            <input type="text" id="set-fragment-interval" placeholder="10-20">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="group_network">Network Interfaces</h4>
+                    <div class="setting-item-row">
+                        <label data-i18n="lbl_mtu">Maximum Transmission Unit (MTU)</label>
+                        <input type="number" id="set-mtu" value="1350" min="1280" max="9000">
+                    </div>
+                </div>
+
+                <!-- Non-root only (shown by applyRunModeUi): random loopback of the engine's SOCKS5 inbound -->
+                <div class="settings-group-box" id="socks-loopback-box" style="display:none;">
+                    <h4 data-i18n="group_socks_loopback">Local SOCKS5 loopback</h4>
+                    <p class="lan-bypass-desc" data-i18n="desc_socks_loopback">The engine's local SOCKS5 inbound listens on a random loopback address and port, picked on the first start and kept from then on, so other apps cannot find it by probing a well-known port. Pick a new one if you think it was discovered. The engine restarts to apply it.</p>
+                    <p class="lan-bypass-desc" data-i18n="lbl_socks_loopback">Current loopback</p>
+                    <div class="exposesocks-conn-info">
+                        <div class="exposesocks-conn-row" id="socks-loopback-value" style="cursor:default;">&mdash;</div>
+                    </div>
+                    <button type="button" class="btn btn-secondary" style="margin-top:8px;" onclick="rerollSocksLoopbackUi()" data-i18n="btn_socks_loopback_roll">Pick a new random loopback</button>
+                </div>
+
+                <div class="settings-group-box">
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-exposesocks"><span data-i18n="lbl_exposesocks">Expose SOCKS5 port to LAN</span><small data-i18n="desc_exposesocks">Open a SOCKS5 proxy on this device so other devices on the same network or hotspot can use it.</small></label>
+                        <input type="checkbox" id="set-exposesocks" onchange="updateExposeSocksVisibility()">
+                    </div>
+                    <div id="exposesocks-sub-fields" class="sub-setting-panel" style="display:none;">
+                        <div class="setting-item-row">
+                            <label for="set-exposesocks-port"><span data-i18n="lbl_exposesocks_port">Port</span><small data-i18n="desc_exposesocks_port">1024 - 65535</small></label>
+                            <input type="number" id="set-exposesocks-port" min="1024" max="65535" step="1" value="10808" inputmode="numeric" oninput="updateExposeSocksInfo()">
+                        </div>
+                        <div class="setting-item-row toggle-row">
+                            <label for="set-exposesocks-auth"><span data-i18n="lbl_exposesocks_auth">Authentication</span><small data-i18n="desc_exposesocks_auth">Require a username and password to connect.</small></label>
+                            <input type="checkbox" id="set-exposesocks-auth" onchange="updateExposeSocksVisibility()">
+                        </div>
+                        <div id="exposesocks-auth-fields" class="sub-setting-panel" style="display:none;">
+                            <div class="setting-item-row">
+                                <label for="set-exposesocks-user" data-i18n="lbl_exposesocks_user">Username</label>
+                                <input type="text" id="set-exposesocks-user" autocomplete="off" autocapitalize="off" spellcheck="false">
+                            </div>
+                            <div class="setting-item-row">
+                                <label for="set-exposesocks-pass" data-i18n="lbl_exposesocks_pass">Password</label>
+                                <input type="text" id="set-exposesocks-pass" autocomplete="off" autocapitalize="off" spellcheck="false">
+                            </div>
+                        </div>
+                        <p class="lan-bypass-desc" data-i18n="lbl_exposesocks_conn">Connection info (tap to copy)</p>
+                        <div id="exposesocks-conn-info" class="exposesocks-conn-info"></div>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <div class="setting-item-row toggle-row">
+                        <h4 style="margin:0;" data-i18n="group_dns">DNS Configuration</h4>
+                        <input type="checkbox" id="set-localdns" onchange="updateDnsGroupVisibility()">
+                    </div>
+                    <div id="dns-sub-fields" class="sub-setting-panel" style="display:none;">
+
+                        <div class="hosts-panel-warn" id="dns-leak-warning" style="display:none;" data-i18n="warn_dns_leak">DNS leak warning: with Hijack DNS or Resolve DNS via Proxy turned off, your DNS queries may leak outside the proxy and expose the sites you visit.</div>
+
+                        <div class="setting-item-row toggle-row">
+                            <label for="set-dnsviaproxy"><span data-i18n="lbl_dnsviaproxy">Resolve DNS via Proxy</span><small data-i18n="desc_dnsviaproxy">Wrap and route all DNS resolver via Server</small></label>
+                            <input type="checkbox" id="set-dnsviaproxy" onchange="updateDnsGroupVisibility()">
+                        </div>
+
+                        <div class="setting-item-row toggle-row">
+                            <label for="set-hijackdns"><span data-i18n="lbl_hijackdns">Hijack DNS</span><small data-i18n="desc_hijackdns">Route DNS query to Xray's DNS module</small></label>
+                            <input type="checkbox" id="set-hijackdns" onchange="updateDnsGroupVisibility()">
+                        </div>
+
+                        <div class="setting-item-row toggle-row" id="dns-row-fakedns-local">
+                            <label for="set-fakedns-local"><span data-i18n="lbl_fakedns_local">Enable Fake DNS</span><small data-i18n="desc_fakedns_local">Use 198.18.0.0/15 pool to map domains to virtual IPs instantly</small><small class="routing-strategy-hint" id="fakedns-hijack-hint" data-i18n="hint_fakedns_needs_hijack" style="display:none;">Requires Hijack DNS to be enabled</small></label>
+                            <input type="checkbox" id="set-fakedns-local" onchange="updateDnsGroupVisibility()">
+                        </div>
+
+                        <div class="setting-item-row" id="dns-row-servers">
+                            <label><span data-i18n="lbl_dns_servers">DNS servers</span><small id="dns-servers-summary"></small></label>
+                            <button type="button" class="btn-dns-configure" onclick="openDnsModal()" data-i18n="btn_configure">Configure</button>
+                        </div>
+
+                        <h4 class="dns-engine-heading" data-i18n="group_dns_engine">DNS Engine Options</h4>
+
+                        <div class="setting-item-row toggle-row" id="row-dns-disablecache">
+                            <label for="set-dns-disablecache"><span data-i18n="lbl_dns_disablecache">Disable DNS cache</span><small data-i18n="desc_dns_disablecache">Do not cache DNS answers in Xray (system DNS is not affected)</small></label>
+                            <input type="checkbox" id="set-dns-disablecache" onchange="syncDnsEngineOptions()">
+                        </div>
+
+                        <div class="setting-item-row toggle-row" id="row-dns-servestale">
+                            <label for="set-dns-servestale"><span data-i18n="lbl_dns_servestale">Serve stale cache</span><small data-i18n="desc_dns_servestale">Return expired cache instantly and refresh it in the background</small></label>
+                            <input type="checkbox" id="set-dns-servestale" onchange="syncDnsEngineOptions()">
+                        </div>
+
+                        <div class="setting-item-row" id="row-dns-servettl">
+                            <label for="set-dns-servettl"><span data-i18n="lbl_dns_servettl">Stale cache lifetime (s)</span><small data-i18n="desc_dns_servettl">How long expired entries may still be served. 0 = never expires</small></label>
+                            <input type="number" id="set-dns-servettl" min="0" step="1" value="0">
+                        </div>
+
+                        <div class="setting-item-row toggle-row" id="row-dns-disablefallback">
+                            <label for="set-dns-disablefallback"><span data-i18n="lbl_dns_disablefallback">Disable fallback</span><small data-i18n="desc_dns_disablefallback">Never query servers that did not match the domain list</small></label>
+                            <input type="checkbox" id="set-dns-disablefallback" onchange="syncDnsEngineOptions()">
+                        </div>
+
+                        <div class="setting-item-row toggle-row" id="row-dns-disablefallbackifmatch">
+                            <label for="set-dns-disablefallbackifmatch"><span data-i18n="lbl_dns_disablefallbackifmatch">Disable fallback if matched</span><small data-i18n="desc_dns_disablefallbackifmatch">Skip fallback servers when a server's domain list already matched</small></label>
+                            <input type="checkbox" id="set-dns-disablefallbackifmatch" onchange="syncDnsEngineOptions()">
+                        </div>
+
+                        <div class="setting-item-row toggle-row" id="row-dns-parallel">
+                            <label for="set-dns-parallel"><span data-i18n="lbl_dns_parallel">Parallel query</span><small data-i18n="desc_dns_parallel">Query servers at the same time to speed up resolving</small></label>
+                            <input type="checkbox" id="set-dns-parallel" onchange="syncDnsEngineOptions()">
+                        </div>
+
+                        <div class="setting-item-row toggle-row" id="row-dns-systemhosts">
+                            <label for="set-dns-systemhosts"><span data-i18n="lbl_dns_systemhosts">Use system hosts</span><small data-i18n="desc_dns_systemhosts">Append the device hosts file to the built-in DNS hosts</small></label>
+                            <input type="checkbox" id="set-dns-systemhosts" onchange="syncDnsEngineOptions()">
+                        </div>
+
+                        <div class="setting-item-row toggle-row" id="row-dns-sysresolve">
+                            <label for="set-dns-sysresolve"><span data-i18n="lbl_dns_sysresolve">Use system DNS resolver to resolve outbound domain</span><small data-i18n="desc_dns_sysresolve">Before connecting, resolve the outbound server's domain with the device's DNS and pin the result in dns.hosts</small></label>
+                            <input type="checkbox" id="set-dns-sysresolve">
+                        </div>
+
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-save-settings" onclick="saveAdvancedSettingsForm()" data-i18n="btn_save_settings">Save & Apply Configurations</button>
+                <button class="btn btn-primary btn-save-settings btn-reset-settings" onclick="resetTrafficSettings()" data-i18n="btn_reset_traffic">Reset to Defaults</button>
+            </section>
+        </div>
+
+        <!-- ===== Network Settings Tab ===== -->
+        <!-- OS-level switches read by apply_routing_rules: saving here always
+             does a full engine restart (see saveNetworkSettingsForm). -->
+        <div id="tab-network" class="tab-content">
+            <section class="settings-form-panel">
+                <h3 data-i18n="network_settings_title">Network Settings</h3>
+                <p class="restart-notice" data-i18n="network_restart_notice">Saving on this tab fully restarts the engine, because these options change how traffic is routed at the OS level.</p>
+
+                <p class="restart-notice" id="nonroot-notice" style="display:none;" data-i18n="nonroot_notice">Non-root mode: traffic is captured by Android's VpnService. Options that need root are greyed out.</p>
+
+                <!-- Only shown inside the APK (window.ksu.setMode); see applyRunModeUi() in main.js -->
+                <div class="settings-group-box" id="runmode-box" style="display:none;">
+                    <h4 data-i18n="group_runmode">Run mode</h4>
+                    <div class="setting-item-row">
+                        <label for="set-runmode"><span data-i18n="lbl_runmode">Engine mode</span><small data-i18n="desc_runmode">Root uses iptables and policy routing. Non-root uses Android's VpnService and needs no root. Switching stops the running engine.</small></label>
+                        <select id="set-runmode" onchange="changeRunMode(this.value)">
+                            <option value="root" data-i18n="runmode_root">Root</option>
+                            <option value="nonroot" data-i18n="runmode_nonroot">Non-root (VpnService)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="group_network_os">Interfaces &amp; tethering</h4>
+                    <div class="setting-item-row">
+                        <label><span data-i18n="lbl_networkmode">Apply Proxy On</span><small data-i18n="desc_networkmode">Restrict which network interfaces are routed through the proxy</small></label>
+                        <select id="set-networkmode">
+                            <option value="0" data-i18n="network_mode_all">All Networks</option>
+                            <option value="1" data-i18n="network_mode_wifi">WiFi / Ethernet Only</option>
+                            <option value="2" data-i18n="network_mode_mobile">Mobile Data Only</option>
+                        </select>
+                    </div>
+                    <div class="setting-item-row">
+                        <label for="set-upstreamiface"><span data-i18n="lbl_upstreamiface">Upstream network interface</span><small data-i18n="desc_upstreamiface">Network interface Xray itself connects out through. Auto follows the system's active network.</small></label>
+                        <select id="set-upstreamiface">
+                            <option value="auto" data-i18n="upstream_iface_auto">Auto</option>
+                        </select>
+                    </div>
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-enableipv6"><span data-i18n="lbl_enableipv6">Enable IPv6</span><small data-i18n="desc_enableipv6">Allow IPv6 network connectivity</small></label>
+                        <input type="checkbox" id="set-enableipv6" onchange="toggleSubSettingField('set-enableipv6', 'enableipv6ula-sub-fields')">
+                    </div>
+                    <div id="enableipv6ula-sub-fields" class="sub-setting-panel">
+                        <div class="setting-item-row toggle-row">
+                            <label for="set-enableipv6ula"><span data-i18n="lbl_enableipv6ula">Advertise IPv6 to apps</span><small data-i18n="desc_enableipv6ula">Adds a local-only IPv6 (ULA) address to the active network interface so apps believe IPv6 works and use it. Traffic is still carried by Xray. Needed when the real network has no IPv6.</small></label>
+                            <input type="checkbox" id="set-enableipv6ula">
+                        </div>
+                    </div>
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-allowtether"><span data-i18n="lbl_allowtether">Allow Tether from Proxy</span><small data-i18n="desc_allowtether">Route tethered/hotspot clients through the proxy. Disable to let them bypass the proxy and use the direct connection.</small></label>
+                        <input type="checkbox" id="set-allowtether" checked>
+                    </div>
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-bypassvpn"><span data-i18n="lbl_bypassvpn">Bypass VpnService</span><small data-i18n="desc_bypassvpn">Let VpnService handle packets first (tun0 / tun+). Only the VPN app's own outgoing traffic is then handled by Xray.</small></label>
+                        <input type="checkbox" id="set-bypassvpn" checked>
+                    </div>
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-bypassiface"><span data-i18n="lbl_bypassiface">Bypass Network Interface</span><small data-i18n="desc_bypassiface">Traffic headed to these interfaces skips Xray entirely.</small></label>
+                        <input type="checkbox" id="set-bypassiface" onchange="toggleSubSettingField('set-bypassiface', 'bypassiface-sub-fields')">
+                    </div>
+                    <div id="bypassiface-sub-fields" class="sub-setting-panel">
+                        <div class="setting-item-row">
+                            <label data-i18n="lbl_bypassiface_list">Interfaces (comma-separated)</label>
+                            <input type="text" id="set-bypassiface-list" placeholder="tailscale0,wt0">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Share proxy via Shizuku (non-root mode only, shown by initShizukuShare in main.js) -->
+                <div class="settings-group-box" id="shizuku-share-box" style="display:none">
+                    <h4 data-i18n="group_shizuku_share">Share proxy via Shizuku or adb</h4>
+                    <p class="lan-bypass-desc" data-i18n="desc_shizuku_share">Lets hotspot and USB-tethering clients use the proxy without root. Needs Shizuku running, Android 13+ (Android 11-12 only with an updated tethering module) and the proxy running.</p>
+                    <p class="lan-bypass-desc" id="shizuku-desc-root" style="display:none" data-i18n="desc_shizuku_share_root">Root mode: starts the sharing helper straight from the root shell, no Shizuku and no adb pairing.</p>
+                    <div class="setting-item-row">
+                        <label><span data-i18n="lbl_shizuku_status">Status</span><small id="shizuku-status-text">-</small></label>
+                        <button type="button" class="btn btn-secondary" id="shizuku-action-btn" onclick="shizukuShareAction()" data-i18n="btn_shizuku_start">Start sharing</button>
+                    </div>
+                    <div class="setting-item-row" id="adb-pair-row" style="display:none">
+                        <label><span data-i18n="lbl_adb_pair">adb pairing (no Shizuku)</span><small id="adb-status-text">-</small></label>
+                        <button type="button" class="btn btn-secondary" id="adb-pair-btn" onclick="adbPairAction()" data-i18n="btn_adb_pair">Pair</button>
+                    </div>
+                    <div class="setting-item-row toggle-row" style="display:none">
+                        <label for="set-shizuku-wifi"><span data-i18n="lbl_shizuku_wifi">Wi-Fi hotspot</span></label>
+                        <input type="checkbox" id="set-shizuku-wifi" checked onchange="saveShizukuShareSettings()">
+                    </div>
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-shizuku-usb"><span data-i18n="lbl_shizuku_usb">USB tethering</span><small data-i18n="desc_shizuku_usb">Needs a USB cable connected to a computer.</small></label>
+                        <input type="checkbox" id="set-shizuku-usb" onchange="saveShizukuShareSettings()">
+                    </div>
+                    <div class="setting-item-row toggle-row" id="shizuku-auto-row">
+                        <label for="set-shizuku-auto"><span data-i18n="lbl_shizuku_auto">Start with the proxy</span><small data-i18n="desc_shizuku_auto">Share automatically whenever the proxy starts.</small></label>
+                        <input type="checkbox" id="set-shizuku-auto" onchange="saveShizukuShareSettings()">
+                    </div>
+                </div>
+
+                <!-- Bypass LAN: one switch per CIDR, rendered by renderLanBypassList()
+                     (main.js) from LAN_BYPASS_CIDRS (vars.js). Ticked = skips Xray. -->
+                <div class="settings-group-box">
+                    <h4 data-i18n="group_lan_bypass">Bypass LAN</h4>
+                    <p class="lan-bypass-desc" data-i18n="desc_lan_bypass">Tick the destination ranges that skip Xray and connect directly. Untick a range to send that traffic through Xray instead. Loopback is always bypassed.</p>
+                    <div class="lan-bypass-actions">
+                        <button type="button" class="btn btn-secondary" onclick="setLanBypassAll(true)" data-i18n="btn_lan_select_all">Bypass all</button>
+                        <button type="button" class="btn btn-secondary" onclick="setLanBypassAll(false)" data-i18n="btn_lan_select_none">Bypass none</button>
+                    </div>
+                    <details class="lan-bypass-details">
+                        <summary id="lan-bypass-summary"></summary>
+                        <div id="lan-bypass-list"></div>
+                    </details>
+                </div>
+
+                <button class="btn btn-primary btn-save-settings" onclick="saveNetworkSettingsForm()" data-i18n="btn_save_network">Save &amp; Restart Engine</button>
+            </section>
+        </div>
+
+        <!-- ===== Exclude Apps Tab ===== -->
+        <!-- Logic lives in excludeapps.js. Enforcement is OS-level (service.sh),
+             so applying always does a full engine restart. -->
+        <div id="tab-exclude" class="tab-content">
+            <section class="settings-form-panel">
+                <h3 data-i18n="exclude_title">Exclude Apps</h3>
+                <p class="restart-notice" data-i18n="exclude_notice">Apps you switch on here bypass the proxy and use the direct connection. Applying a change fully restarts the engine, because it changes how traffic is routed at the OS level.</p>
+
+                <div class="settings-group-box">
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-exclude-enabled"><span data-i18n="lbl_exclude_enabled">Enable Exclude apps</span><small data-i18n="desc_exclude_enabled">Apps in the list below skip the proxy. Turn off to keep your list but proxy every app.</small></label>
+                        <input type="checkbox" id="set-exclude-enabled" onchange="onExcludeEnabledChange(this)">
+                    </div>
+                    <div class="setting-item-row toggle-row">
+                        <label for="set-exclude-autoapply"><span data-i18n="lbl_exclude_autoapply">Apply changes immediately</span><small data-i18n="desc_exclude_autoapply">Restart the engine automatically a moment after each change. Turn off to review your changes and apply them yourself.</small></label>
+                        <input type="checkbox" id="set-exclude-autoapply" onchange="onExcludeAutoApplyChange(this)">
+                    </div>
+                    <div id="exclude-apply-bar" class="exclude-apply-bar">
+                        <span id="exclude-pending-text" class="exclude-pending-text" data-i18n="exclude_pending">Unsaved changes</span>
+                        <button id="btn-exclude-apply" class="btn btn-primary" onclick="applyExcludeChanges()" data-i18n="btn_exclude_apply" disabled>Save &amp; Restart Engine</button>
+                    </div>
+                </div>
+
+                <div id="exclude-list-wrap" class="settings-group-box exclude-list-box">
+                    <div class="hosts-search-bar">
+                        <input type="text" id="exclude-search-input" oninput="onExcludeSearchInput()"
+                               data-i18n-placeholder="ph_exclude_search" placeholder="Search app name or package...">
+                    </div>
+                    <div id="exclude-filter-bar" class="log-filter-bar">
+                        <button class="log-filter-chip active" data-filter="user" onclick="setExcludeFilter('user')" data-i18n="exclude_filter_user">User</button>
+                        <button class="log-filter-chip" data-filter="system" onclick="setExcludeFilter('system')" data-i18n="exclude_filter_system">System</button>
+                        <button class="log-filter-chip" data-filter="all" onclick="setExcludeFilter('all')" data-i18n="exclude_filter_all">All</button>
+                        <button class="log-filter-chip" data-filter="excluded" onclick="setExcludeFilter('excluded')" data-i18n="exclude_filter_excluded">Excluded</button>
+                    </div>
+                    <div class="exclude-toolbar">
+                        <span id="exclude-count" class="exclude-count"></span>
+                        <span class="exclude-toolbar-actions">
+                            <button class="log-filter-chip" onclick="excludeSelectVisible(true)" data-i18n="exclude_select_visible">Select shown</button>
+                            <button class="log-filter-chip" onclick="excludeSelectVisible(false)" data-i18n="exclude_clear_visible">Clear shown</button>
+                        </span>
+                    </div>
+                    <div id="exclude-loading" class="exclude-loading" style="display:none;">
+                        <span class="exclude-loading-spinner"></span>
+                        <span data-i18n="exclude_loading">Loading apps...</span>
+                    </div>
+                    <div id="exclude-list-container" class="exclude-list-container" onscroll="onExcludeListScroll()"></div>
+                    <div id="exclude-empty-state" class="hosts-empty-state" style="display:none;">
+                        <span data-i18n="exclude_empty">No apps to show.</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Access permissions Tab: external control (magicv2ray://connect) ===== -->
+        <div id="tab-access" class="tab-content">
+            <section class="settings-form-panel">
+                <div class="access-head">
+                    <h3 data-i18n="access_title">Access permissions</h3>
+                    <button type="button" class="access-help-btn" onclick="openAccessHelp()" data-i18n-aria="access_howto_title" aria-label="How apps connect">?</button>
+                </div>
+                <p class="restart-notice" data-i18n="access_notice">Other apps and websites can ask Magic V2Ray to route your traffic through a server of theirs. You are always asked first, and the connection only lasts until you disconnect: your own nodes are never changed.</p>
+
+                <div id="access-session-box" class="settings-group-box ext-session-box" style="display:none;">
+                    <div class="ext-banner-text">
+                        <strong id="access-session-name"></strong>
+                        <small id="access-session-from"></small>
+                    </div>
+                    <button class="btn btn-stop" onclick="endExternalSession()" data-i18n="ext_btn_disconnect">Disconnect</button>
+                </div>
+
+                <div class="access-search">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+                    <input type="text" id="access-search-input" oninput="renderAccessTab()" data-i18n-placeholder="ph_exclude_search" placeholder="Search app name or package..." autocomplete="off">
+                </div>
+                <small class="ext-hint access-hint" data-i18n="access_trusted_hint">These apps connect without asking.</small>
+                <div id="access-trusted-list" class="access-list"></div>
+                <div id="access-trusted-empty" class="hosts-empty-state">
+                    <span data-i18n="access_trusted_empty">No trusted apps yet. When an app asks to connect you can choose to always trust it.</span>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Routing Settings Tab ===== -->
+        <div id="tab-routing" class="tab-content">
+            <section class="routing-panel">
+                <div class="routing-panel-header">
+                    <h3 data-i18n="routing_title">Routing Settings</h3>
+                    <div style="display:flex; align-items:center; gap:4px;">
+                        <button class="btn-add-node" onclick="openAddRoutingRuleModal()" title="Add rule">+</button>
+                        <div class="category-menu-container">
+                            <button class="btn-menu-trigger" onclick="toggleCategoryMenu(event, this)">⋮</button>
+                            <div class="category-dropdown-menu">
+                                <button onclick="geoImport(); closeAllMenus();" data-i18n="geo_menu_import">Import geo database (.dat)</button>
+                                <button onclick="geoOpenDownload(); closeAllMenus();" data-i18n="geo_menu_download">Download geo database from URL</button>
+                                <button onclick="openImportRoutingModal(); closeAllMenus();" data-i18n="menu_import_presets">Import presets from JSON</button>
+                                <button onclick="exportRoutingRulesToClipboard(); closeAllMenus();" data-i18n="menu_export_presets">Export presets JSON to clipboard</button>
+                                <button onclick="resetRoutingRulesToDefault(); closeAllMenus();" data-i18n="menu_reset_rules">Reset to default rules</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="settings-group-box routing-strategy-box">
+                    <div class="setting-item-row">
+                        <label for="set-domain-strategy"><span data-i18n="lbl_domain_strategy">Domain strategy</span><small data-i18n="desc_domain_strategy">How routing handles domain names when a rule matches on IP</small></label>
+                        <select id="set-domain-strategy" onchange="onDomainStrategyChange(this)">
+                            <option value="AsIs" data-i18n="domain_strategy_asis">AsIs (default)</option>
+                            <option value="IPIfNonMatch">IPIfNonMatch</option>
+                            <option value="IPOnDemand">IPOnDemand</option>
+                        </select>
+                    </div>
+                    <p class="routing-strategy-hint" id="domain-strategy-hint" data-i18n="hint_ds_asis"></p>
+                </div>
+                <div class="settings-group-box" id="geo-assets-box">
+                    <h4 data-i18n="geo_title">Geo databases</h4>
+                    <p class="routing-strategy-hint" data-i18n="geo_desc">geoip.dat / geosite.dat used by geoip: and geosite: rules. Files you import or download are kept apart from the app's own copies and are never overwritten by app updates. Restart the engine to load a change.</p>
+                    <div id="geo-assets-list"></div>
+                </div>
+                <div id="routing-rules-container"></div>
+                <div id="routing-empty-state" class="routing-empty-state" style="display:none;">
+                    <span data-i18n="routing_empty">No custom routing rules yet.<br>Tap + to add a domain or IP rule.</span>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Custom Hosts Tab ===== -->
+        <div id="tab-hosts" class="tab-content">
+            <section class="hosts-panel">
+                <div class="hosts-panel-header">
+                    <h3 data-i18n="hosts_title">Custom Hosts</h3>
+                    <div class="hosts-header-actions">
+                        <button class="btn-hosts-reload" id="btn-hosts-reload" onclick="reloadHostsFile()" data-i18n-title="btn_reload_hosts" title="Reload hosts file">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        </button>
+                        <button class="btn-add-node" onclick="openAddHostModal()" title="Add host">+</button>
+                    </div>
+                </div>
+                <p class="hosts-panel-desc" data-i18n="hosts_panel_desc">Merged into dns.hosts on top of the built-in defaults. One domain per entry; a domain can have several IPs.</p>
+                <p class="hosts-panel-desc hosts-panel-warn" data-i18n="hosts_need_hijack">Custom hosts only take effect when Hijack DNS is enabled (Traffic settings → DNS). Without it, DNS queries bypass Xray's DNS module and these entries are ignored.</p>
+
+                <div class="hosts-header-actions" style="flex-wrap:wrap; gap:8px; margin:8px 0;">
+                    <input type="file" id="hosts-import-input" accept=".txt,.hosts,text/plain,*/*" style="display:none;" onchange="handleHostsFileImport(event)">
+                    <button type="button" class="btn btn-secondary" onclick="importHostsFromFile()" data-i18n="btn_hosts_import">Import file</button>
+                    <button type="button" class="btn btn-secondary" onclick="importHostsFromClipboard()" data-i18n="btn_hosts_paste">Paste</button>
+                    <button type="button" class="btn btn-secondary" onclick="exportHostsFile()" data-i18n="btn_hosts_export">Export file</button>
+                    <button type="button" class="btn btn-secondary btn-delete-item" onclick="clearAllHosts()" data-i18n="btn_hosts_clear">Delete all</button>
+                </div>
+
+                <div class="hosts-search-bar">
+                    <input type="text" id="hosts-search-input" oninput="onHostsSearchInput()"
+                           data-i18n-placeholder="ph_hosts_search" placeholder="Search domain or IP...">
+                </div>
+
+                <div id="hosts-list-container" class="hosts-list-container" onscroll="onHostsListScroll()"></div>
+                <div id="hosts-empty-state" class="hosts-empty-state" style="display:none;">
+                    <span data-i18n="hosts_empty">No custom hosts yet.<br>Tap + to add a domain.</span>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Log Tab ===== -->
+        <div id="tab-log" class="tab-content">
+            <section class="log-panel">
+                <div class="log-toolbar">
+                    <div class="log-toolbar-left">
+                        <span class="log-status-dot" id="log-status-dot"></span>
+                        <span class="log-line-count" id="log-line-count">— lines</span>
+                    </div>
+                    <div class="log-toolbar-right">
+                        <button class="log-tool-btn" id="btn-log-tail" onclick="toggleLogTail()" title="Auto-scroll" data-active="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 13 12 18 17 13"/><polyline points="7 6 12 11 17 6"/></svg>
+                        </button>
+                        <div class="log-fontsize">
+                            <button class="log-tool-btn" onclick="changeLogFontSize(-1)" title="Smaller">−</button>
+                            <span class="log-fontsize-value" id="log-fontsize-value">12</span>
+                            <button class="log-tool-btn" onclick="changeLogFontSize(1)" title="Larger">+</button>
+                        </div>
+                        <button class="log-tool-btn" id="btn-log-wrap" onclick="toggleLogWrap()" title="Word wrap OFF" data-active="false">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 1 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="10" y2="18"/></svg>
+                        </button>
+                        <button class="log-tool-btn" onclick="copyLogToClipboard()" title="Copy log">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                        </button>
+                        <button class="log-tool-btn log-tool-btn--refresh" id="btn-log-refresh" onclick="refreshLog()" title="Refresh">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        </button>
+                        <button class="log-tool-btn log-tool-btn--clear" onclick="clearLogView()" title="Clear view">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="log-filter-bar">
+                    <button class="log-filter-chip active" data-level="all" onclick="setLogFilter('all')" data-i18n="log_filter_all">All</button>
+                    <button class="log-filter-chip" data-level="debug" onclick="setLogFilter('debug')">Debug</button>
+                    <button class="log-filter-chip" data-level="info" onclick="setLogFilter('info')">Info</button>
+                    <button class="log-filter-chip" data-level="warning" onclick="setLogFilter('warning')">Warn</button>
+                    <button class="log-filter-chip" data-level="error" onclick="setLogFilter('error')">Error</button>
+                </div>
+
+                <div class="log-output" id="log-output">
+                    <div class="log-empty-state" id="log-empty-state">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--md-outline)"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                        <span data-i18n="log_empty">No log entries yet.<br>Start Xray engine to generate logs.</span>
+                    </div>
+                </div>
+
+                <div class="log-autorefresh-bar">
+                    <label class="log-autorefresh-label">
+                        <input type="checkbox" id="log-autorefresh-toggle" onchange="toggleLogAutoRefresh()">
+                        <span data-i18n="log_autorefresh">Auto-refresh</span>
+                    </label>
+                    <select id="log-autorefresh-interval" onchange="updateLogRefreshInterval()" class="log-interval-select">
+                        <option value="2000">2s</option>
+                        <option value="5000" selected>5s</option>
+                        <option value="10000">10s</option>
+                        <option value="30000">30s</option>
+                    </select>
+                    <span class="log-tail-label" data-i18n="log_tail_lines">Tail lines:</span>
+                    <select id="log-tail-lines" onchange="refreshLog()" class="log-interval-select">
+                        <option value="100">100</option>
+                        <option value="200" selected>200</option>
+                        <option value="500">500</option>
+                        <option value="1000">1000</option>
+                    </select>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== App Settings Tab ===== -->
+        <div id="tab-appsettings" class="tab-content">
+            <section class="settings-form-panel">
+                <h3 data-i18n="app_settings_title">App settings</h3>
+                <div class="settings-group-box">
+                    <h4 data-i18n="grp_appearance">Appearance</h4>
+                    <div class="setting-item-row">
+                        <label for="app-theme"><span data-i18n="lbl_theme">Theme</span><small data-i18n="desc_theme">Light, dark, or follow the system</small></label>
+                        <select id="app-theme">
+                            <option value="system" data-i18n="theme_system">System default</option>
+                            <option value="light" data-i18n="theme_light">Light</option>
+                            <option value="dark" data-i18n="theme_dark">Dark</option>
+                        </select>
+                    </div>
+                    <div class="setting-item-row">
+                        <label for="app-color"><span data-i18n="lbl_app_color">Primary color</span><small data-i18n="desc_app_color">&ldquo;Follow system&rdquo; needs Android 13 or newer</small></label>
+                        <select id="app-color">
+                            <option value="system" data-i18n="color_system">Follow system</option>
+                            <option value="default" data-i18n="color_default">Default</option>
+                            <option value="custom" data-i18n="color_custom">Choose custom color...</option>
+                        </select>
+                    </div>
+                    <!-- Only shown inside the APK (window.ksu.applyUiScale): changes the density the app is laid out with -->
+                    <div class="setting-item-row" id="app-dpi-row" style="display:none;">
+                        <label for="app-dpi"><span data-i18n="lbl_ui_scale">Display size (DPI)</span><small data-i18n="desc_ui_scale">Make the whole app interface larger or smaller. The screen reloads when you change it.</small></label>
+                        <select id="app-dpi">
+                            <option value="70">70%</option>
+                            <option value="80">80%</option>
+                            <option value="90">90%</option>
+                            <option value="100" data-i18n="dpi_default">Default (100%)</option>
+                            <option value="110">110%</option>
+                            <option value="125">125%</option>
+                            <option value="150">150%</option>
+                        </select>
+                    </div>
+                    <div class="setting-item-row app-color-current" id="app-color-current" hidden>
+                        <span class="app-color-dot" id="app-color-dot"></span>
+                        <span class="app-color-hex" id="app-color-hex"></span>
+                        <button type="button" class="btn btn-secondary" id="app-color-change" data-i18n="btn_change_color">Change</button>
+                    </div>
+                </div>
+
+                <!-- Only shown inside the APK (window.ksu.setNotifTraffic); applies at once, no engine restart -->
+                <div class="settings-group-box" id="notif-box" style="display:none;">
+                    <h4 data-i18n="grp_notification">Notification</h4>
+                    <div class="setting-item-row toggle-row">
+                        <label for="app-notif-traffic"><span data-i18n="lbl_notif_traffic">Show traffic in notification</span><small data-i18n="desc_notif_traffic">Live upload / download speed and the session total of the tunnel in the &ldquo;proxy is active&rdquo; notification. Works in root and VpnService mode.</small></label>
+                        <input type="checkbox" id="app-notif-traffic">
+                    </div>
+                </div>
+
+                <!-- Only shown inside the APK in VpnService mode (window.ksu.getAlwaysOnState); see appsettings.js -->
+                <div class="settings-group-box" id="vpn-always-box" style="display:none;">
+                    <h4 data-i18n="grp_always_on">Always-on VPN</h4>
+                    <div class="setting-item-row">
+                        <label for="btn-vpn-always"><span data-i18n="lbl_always_on">Always-on VPN</span><small data-i18n="desc_always_on">Let Android start Magic V2Ray by itself after a reboot or when the VPN drops. Switch it on in the system VPN settings, where &ldquo;Block connections without VPN&rdquo; is also found. VpnService mode only.</small><small id="app-always-on-status"></small></label>
+                        <button type="button" class="btn btn-secondary" id="btn-vpn-always" data-i18n="btn_open_vpn_settings">Open VPN settings</button>
+                    </div>
+                </div>
+
+                <!-- Only shown inside the APK (window.ksu.checkUpdate); see updatecheck.js -->
+                <div class="settings-group-box" id="update-box" style="display:none;">
+                    <h4 data-i18n="grp_updates">Updates</h4>
+                    <div class="setting-item-row toggle-row">
+                        <label for="app-auto-update"><span data-i18n="lbl_auto_update">Auto update check</span><small data-i18n="desc_auto_update">Check for a new version about once a day and show a notification when one is available.</small></label>
+                        <input type="checkbox" id="app-auto-update" checked>
+                    </div>
+                    <div class="setting-item-row">
+                        <label for="btn-update-check"><span data-i18n="lbl_check_update">Manually check update</span><small id="app-update-status"></small></label>
+                        <button type="button" class="btn btn-secondary" id="btn-update-check" data-i18n="btn_check_update">Check now</button>
+                    </div>
+                    <div class="setting-item-row" id="app-update-actions" style="display:none;">
+                        <label><span id="app-update-new"></span></label>
+                        <div class="update-actions">
+                            <button type="button" class="btn btn-secondary" id="app-update-changelog" data-i18n="btn_update_changelog">Changelog</button>
+                            <button type="button" class="btn btn-primary" id="app-update-dl" data-i18n="btn_update_download">Update now</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="grp_node_flags">Country flags</h4>
+                    <div class="setting-item-row toggle-row">
+                        <label for="app-auto-flag"><span data-i18n="lbl_auto_flag">Auto get country flags</span><small data-i18n="desc_auto_flag">After importing a subscription or node, look up each node's exit country.</small></label>
+                        <input type="checkbox" id="app-auto-flag" checked>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="grp_background">Background image</h4>
+                    <div class="setting-item-row">
+                        <label><span data-i18n="lbl_bg_image">App wallpaper</span><small data-i18n="desc_bg_image">Pick an image from your device to use as the app background</small></label>
+                        <div class="bg-actions">
+                            <span class="bg-preview" id="app-bg-preview" hidden></span>
+                            <button type="button" class="btn btn-secondary" id="app-bg-pick" data-i18n="btn_bg_choose">Choose</button>
+                            <button type="button" class="btn btn-secondary" id="app-bg-remove" data-i18n="btn_bg_remove" hidden>Remove</button>
+                        </div>
+                        <input type="file" id="app-bg-input" accept="image/*" style="display:none;">
+                    </div>
+                    <div class="setting-item-row toggle-row" id="app-bg-theme-row">
+                        <label for="app-bg-theme"><span data-i18n="lbl_bg_theme">Theme color from image</span><small data-i18n="desc_bg_theme">Use the dominant color of the wallpaper as the app's primary color</small></label>
+                        <input type="checkbox" id="app-bg-theme">
+                    </div>
+                    <div class="setting-item-row" id="app-bg-dim-row">
+                        <label for="app-bg-dim"><span data-i18n="lbl_bg_dim">Image overlay</span><small data-i18n="desc_bg_dim">Blend the wallpaper with the theme background for readability</small></label>
+                        <input type="range" id="app-bg-dim" min="0" max="80" step="5">
+                    </div>
+                    <div class="hosts-panel-warn" id="app-bg-error" style="display:none;" data-i18n="err_bg_image">Could not use this image.</div>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="grp_backup">Backup &amp; restore</h4>
+                    <div class="setting-item-row">
+                        <label for="btn-settings-export"><span data-i18n="lbl_settings_export">Export settings</span><small data-i18n="desc_settings_export">Choose which parts of the app's settings to save to a file or copy.</small></label>
+                        <button type="button" class="btn btn-secondary" id="btn-settings-export" onclick="openSettingsExport()" data-i18n="btn_settings_export">Export</button>
+                    </div>
+                    <div class="setting-item-row">
+                        <label for="btn-settings-import"><span data-i18n="lbl_settings_import">Import settings</span><small data-i18n="desc_settings_import">Load a settings file or clipboard text and choose which parts to apply.</small></label>
+                        <button type="button" class="btn btn-secondary" id="btn-settings-import" onclick="openSettingsImport()" data-i18n="btn_settings_import">Import</button>
+                    </div>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="grp_logs">Logs &amp; diagnostics</h4>
+                    <div class="setting-item-row">
+                        <label for="btn-export-logs"><span data-i18n="lbl_export_logs">Export app logs</span><small data-i18n="desc_export_logs">Saves a zip with app and Xray logs, settings, config (UUIDs hidden) and device info to Download/MagicV2Ray. Attach it when reporting a bug.</small></label>
+                        <button type="button" class="btn btn-secondary" id="btn-export-logs" data-i18n="btn_export_logs">Export</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== About Tab ===== -->
+        <!-- Links come from the ABOUT_* / SUPPORT_* constants in vars.js
+             (see initAboutTab in main.js); a row whose URL is empty is hidden. -->
+        <div id="tab-about" class="tab-content">
+            <section class="settings-form-panel about-panel">
+                <div class="settings-group-box about-hero">
+                    <h3>Magic V2Ray</h3>
+                    <p class="about-tagline" data-i18n="about_tagline">System-wide proxy for rooted Android, powered by Xray-core.</p>
+                    <p class="about-version" id="about-version-row" hidden><span data-i18n="about_version">Module version</span>: <b id="about-version"></b></p>
+                    <p class="about-intro" data-i18n="about_intro">Magic V2Ray runs as a root daemon and marks traffic at the Netfilter layer, so every app — system UIDs and hotspot clients included — goes through your proxy without taking Android's single VPN slot.</p>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="about_author_title">Author</h4>
+                    <a class="about-link" data-about-link="author" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span class="about-link-text"><span>HuskyDG</span><small>@vincentng295 · GitHub</small></span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="about_links_title">Links &amp; support</h4>
+                    <a class="about-link" data-about-link="telegram" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span data-i18n="about_link_telegram">Telegram support group</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                    <a class="about-link" data-about-link="repo" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span data-i18n="about_link_github">Source code on GitHub</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                    <a class="about-link" data-about-link="releases" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span data-i18n="about_link_releases">Latest release</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                    <a class="about-link" data-about-link="issues" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span data-i18n="about_link_issues">Report a bug or request a feature</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                    <a class="about-link" data-about-link="website" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span data-i18n="about_link_website">Website</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                </div>
+
+                <div class="settings-group-box">
+                    <h4 data-i18n="about_credits_title">Credits</h4>
+                    <p class="about-intro" data-i18n="about_credits_desc">Built on pre-built binaries from these open-source projects:</p>
+                    <a class="about-link" data-about-link="xray" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span>Xray-core</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                    <a class="about-link" data-about-link="openxtun" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span>openxtun</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                    <a class="about-link" data-about-link="curl" href="#" target="_blank" rel="noopener noreferrer" onclick="openExternalLink(event, this)"><span>curl-android</span><svg class="about-link-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></a>
+                    <p class="about-license" data-i18n="about_license">Open source under the GNU General Public License v3.0.</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Proxy connection info page (opened from the status badge) ===== -->
+        <div id="tab-proxyinfo" class="tab-content">
+            <section class="settings-form-panel pinfo-panel">
+                <div class="pinfo-toolbar settings-group-box">
+                    <button type="button" class="modal-icon-btn pinfo-back" onclick="switchTab('tab-dashboard')" data-i18n-aria="pinfo_back" aria-label="Back">&#8592;</button>
+                    <h3 data-i18n="pinfo_title">Proxy connection</h3>
+                    <button type="button" class="btn btn-secondary pinfo-refresh" id="pinfo-refresh-btn" onclick="refreshProxyInfo()" data-i18n="pinfo_refresh">Check again</button>
+                </div>
+                <div class="pinfo-state" id="pinfo-state" hidden></div>
+
+                <div class="settings-group-box" id="pinfo-box-conn">
+                    <h4 data-i18n="pinfo_sec_conn">Connection</h4>
+                    <div class="pinfo-row"><span data-i18n="pinfo_ip">IP</span><b id="pinfo-ip">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_isp">ISP</span><b id="pinfo-isp">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_org">Organization</span><b id="pinfo-org">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_asn">ASN</span><b id="pinfo-asn">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_node">Node</span><b id="pinfo-node">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_latency">Response time</span><b id="pinfo-latency">-</b></div>
+                </div>
+
+                <div class="settings-group-box" id="pinfo-box-loc">
+                    <h4 data-i18n="pinfo_sec_loc">Location</h4>
+                    <div class="pinfo-row"><span data-i18n="pinfo_country">Country</span><b id="pinfo-country">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_region">Region</span><b id="pinfo-region">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_city">City</span><b id="pinfo-city">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_timezone">Timezone</span><b id="pinfo-timezone">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_postal">Postal code</span><b id="pinfo-postal">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_continent">Continent</span><b id="pinfo-continent">-</b></div>
+                </div>
+
+                <div class="settings-group-box" id="pinfo-box-coord">
+                    <h4 data-i18n="pinfo_sec_coord">Coordinates</h4>
+                    <div class="pinfo-row"><span data-i18n="pinfo_lat">Latitude</span><b id="pinfo-lat">-</b></div>
+                    <div class="pinfo-row"><span data-i18n="pinfo_lon">Longitude</span><b id="pinfo-lon">-</b></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Network Latency Monitor Tab ===== -->
+        <div id="tab-latency" class="tab-content">
+            <section class="latency-panel">
+                <div class="latency-toolbar">
+                    <div class="latency-toolbar-left">
+                        <span class="latency-status-dot" id="latency-status-dot"></span>
+                        <span class="latency-current-value" id="latency-current-value">— ms</span>
+                    </div>
+                </div>
+
+                <div class="latency-network-info" id="latency-network-info">
+                    <div class="latency-network-item">
+                        <span class="latency-network-label" data-i18n="latency_net_iface">Interface</span>
+                        <span class="latency-network-value" id="latency-iface-value">—</span>
+                    </div>
+                    <div class="latency-network-item">
+                        <span class="latency-network-label" data-i18n="latency_net_ipv4">IPv4</span>
+                        <span class="latency-network-value" id="latency-ipv4-value">—</span>
+                    </div>
+                    <div class="latency-network-item">
+                        <span class="latency-network-label" data-i18n="latency_net_ipv6">IPv6</span>
+                        <span class="latency-network-value" id="latency-ipv6-value">—</span>
+                    </div>
+                </div>
+
+                <div class="ip-hunter-panel" id="ip-hunter-panel">
+                    <div class="latency-toolbar">
+                        <div class="latency-toolbar-left">
+                            <span class="ip-hunter-title" data-i18n="ip_hunter_title">Mobile IP Hunter</span>
+                        </div>
+                        <label class="log-autorefresh-label latency-enable-label">
+                            <input type="checkbox" id="ip-hunter-toggle" onchange="toggleIpHunter()">
+                            <span data-i18n="ip_hunter_enable">Enable IP hunter</span>
+                        </label>
+                    </div>
+                    <div class="ip-hunter-input-row">
+                        <input type="text" id="ip-hunter-prefixes" class="ip-hunter-input"
+                               placeholder="10.120;10.121;10.122" data-i18n-placeholder="ip_hunter_placeholder"
+                               oninput="onIpHunterInputChange()">
+                    </div>
+                    <div class="ip-hunter-hint" data-i18n="ip_hunter_hint">Enter IPv4 network prefixes separated by semicolons (;), e.g. 10.120;10.121;10.122</div>
+                </div>
+
+                <div class="latency-stats-row">
+                    <div class="latency-stat">
+                        <span class="latency-stat-label" data-i18n="latency_stat_avg">Avg</span>
+                        <span class="latency-stat-value" id="latency-stat-avg">—</span>
+                    </div>
+                    <div class="latency-stat">
+                        <span class="latency-stat-label" data-i18n="latency_stat_min">Min</span>
+                        <span class="latency-stat-value" id="latency-stat-min">—</span>
+                    </div>
+                    <div class="latency-stat">
+                        <span class="latency-stat-label" data-i18n="latency_stat_max">Max</span>
+                        <span class="latency-stat-value" id="latency-stat-max">—</span>
+                    </div>
+                    <div class="latency-stat">
+                        <span class="latency-stat-label" data-i18n="latency_stat_loss">Loss</span>
+                        <span class="latency-stat-value" id="latency-stat-loss">—</span>
+                    </div>
+                </div>
+
+                <div class="latency-chart-wrap" id="latency-chart-wrap">
+                    <svg id="latency-chart-svg" viewBox="0 0 600 200" preserveAspectRatio="none"></svg>
+                    <div class="latency-empty-state" id="latency-empty-state">
+                        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--md-outline)"><path d="M3 3v18h18"/><path d="M18.7 8l-5.1 5.1-2.8-2.8L3 18"/></svg>
+                        <span data-i18n="latency_empty">Enable monitor to start measuring network latency.</span>
+                    </div>
+                </div>
+
+                <div class="latency-legend">
+                    <span class="latency-legend-item"><i class="latency-dot latency-dot--green"></i><span data-i18n="latency_legend_ok">Response time (ms)</span></span>
+                    <span class="latency-legend-item"><i class="latency-dot latency-dot--red"></i><span data-i18n="latency_legend_timeout">Timeout / no connection</span></span>
+                </div>
+            </section>
+        </div>
+
+        <!-- ===== Traffic Monitor Tab: two sub-tabs (Tunnel per second / Devices) ===== -->
+        <div id="tab-traffic" class="tab-content">
+            <section class="latency-panel traffic-panel">
+                <div class="traffic-subtabs" role="tablist">
+                    <button type="button" role="tab" class="traffic-subtab active" id="traffic-subtab-tun" aria-selected="true" aria-controls="traffic-pane-tun" onclick="switchTrafficSub('tun')" data-i18n="traffic_sub_tun">Tunnel</button>
+                    <button type="button" role="tab" class="traffic-subtab" id="traffic-subtab-ip" aria-selected="false" aria-controls="traffic-pane-ip" onclick="switchTrafficSub('ip')" data-i18n="traffic_ip_stat_devices">Devices</button>
+                </div>
+
+                <!-- sub-tab 1: everything crossing xraytun0, once per second -->
+                <div class="traffic-pane active" id="traffic-pane-tun" role="tabpanel">
+                    <div class="latency-toolbar">
+                        <div class="latency-toolbar-left">
+                            <span class="latency-status-dot" id="traffic-status-dot"></span>
+                            <span class="traffic-iface" id="traffic-iface">&mdash;</span>
+                        </div>
+                    </div>
+
+                    <div class="ip-hunter-hint" id="traffic-note"></div>
+
+                    <div class="latency-stats-row">
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_up_rate">Upload speed</span>
+                            <span class="latency-stat-value" id="traffic-up-rate">&mdash;</span>
+                        </div>
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_down_rate">Download speed</span>
+                            <span class="latency-stat-value" id="traffic-down-rate">&mdash;</span>
+                        </div>
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_up_total">Sent into tunnel</span>
+                            <span class="latency-stat-value" id="traffic-up-total">&mdash;</span>
+                        </div>
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_down_total">Received from tunnel</span>
+                            <span class="latency-stat-value" id="traffic-down-total">&mdash;</span>
+                        </div>
+                    </div>
+
+                    <div class="latency-chart-wrap">
+                        <svg id="traffic-chart-svg" viewBox="0 0 600 200" preserveAspectRatio="none"></svg>
+                    </div>
+
+                    <div class="latency-legend">
+                        <span class="latency-legend-item"><i class="traffic-dot traffic-dot--up"></i><span data-i18n="traffic_legend_up">Into tunnel (upload)</span></span>
+                        <span class="latency-legend-item"><i class="traffic-dot traffic-dot--down"></i><span data-i18n="traffic_legend_down">From tunnel (download)</span></span>
+                        <span class="latency-legend-item" id="traffic-peak"></span>
+                    </div>
+
+                    <div class="ip-hunter-hint" id="traffic-extra"></div>
+                </div>
+
+                <!-- sub-tab 2: per device (IPs sharing a MAC merged), root only -->
+                <div class="traffic-pane" id="traffic-pane-ip" role="tabpanel">
+                    <div class="latency-toolbar">
+                        <div class="latency-toolbar-left">
+                            <span class="latency-status-dot" id="traffic-ip-dot"></span>
+                            <span class="ip-hunter-title" data-i18n="traffic_ip_title">Sent into the tunnel, by device</span>
+                        </div>
+                        <div class="traffic-actions" id="traffic-root-actions">
+                            <button type="button" class="traffic-btn" id="btn-traffic-limit-all" onclick="trafficSetLimitAll()" data-i18n="traffic_limit_all">Limit all devices</button>
+                            <button type="button" class="traffic-btn" onclick="resetTrafficCounters()" data-i18n="traffic_reset">Reset counters</button>
+                            <button type="button" class="traffic-btn" id="btn-traffic-toggle" onclick="toggleTrafficCounting()">Stop counting</button>
+                        </div>
+                    </div>
+
+                    <div class="ip-hunter-hint" id="traffic-ip-note"></div>
+
+                    <div class="latency-stats-row">
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_ip_stat_devices">Devices</span>
+                            <span class="latency-stat-value" id="traffic-ip-count">&mdash;</span>
+                        </div>
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_up_rate">Upload speed</span>
+                            <span class="latency-stat-value" id="traffic-ip-rate">&mdash;</span>
+                        </div>
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_up_total">Sent into tunnel</span>
+                            <span class="latency-stat-value" id="traffic-ip-total">&mdash;</span>
+                        </div>
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_down_rate">Download speed</span>
+                            <span class="latency-stat-value" id="traffic-ip-down-rate">&mdash;</span>
+                        </div>
+                        <div class="latency-stat">
+                            <span class="latency-stat-label" data-i18n="traffic_stat_down_total">Received from tunnel</span>
+                            <span class="latency-stat-value" id="traffic-ip-down-total">&mdash;</span>
+                        </div>
+                    </div>
+
+                    <div class="traffic-ip-section" id="traffic-ip-section">
+                        <div class="traffic-ip-list" id="traffic-ip-list"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+    <script src="native-shim.js"></script>
+    <script src="helper.js"></script>
+    <script src="i18n.js"></script>
+    <script src="vars.js"></script>
+    <script src="main.js"></script>
+    <script src="excludeapps.js"></script>
+    <script src="external.js"></script>
+    <script src="appsettings.js"></script>
+    <script src="updatecheck.js"></script>
+    <script src="exportlogs.js"></script>
+    <script src="settingsio.js"></script>
+    <script src="geoassets.js"></script>
+    <script src="backnav.js"></script>
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- App update popup with release notes; see updatecheck.js -->
+    <div id="update-modal-overlay" class="modal-overlay update-overlay" style="display: none;">
+        <div class="update-dialog" role="dialog" aria-modal="true" aria-labelledby="update-modal-title">
+            <div class="update-dialog-head">
+                <div class="update-dialog-titles">
+                    <h2 id="update-modal-title" data-i18n="update_modal_title">New update available</h2>
+                    <small id="update-modal-sub"></small>
+                </div>
+                <button type="button" class="modal-icon-btn" id="update-modal-x" aria-label="Close">&#10005;</button>
+            </div>
+            <div class="update-notes" id="update-modal-notes"></div>
+            <div class="update-dialog-actions">
+                <button type="button" class="btn btn-secondary" id="update-modal-close" data-i18n="btn_update_close">Close</button>
+                <button type="button" class="btn btn-primary" id="update-modal-dl" data-i18n="btn_update_download_apk">Update now</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal (KSU webui does not support window.confirm()) -->
+    <div id="confirm-modal-overlay" class="modal-overlay confirm-overlay" style="display: none;">
+        <div class="modal-window confirm-window">
+            <div class="modal-body confirm-body">
+                <p id="confirm-modal-message"></p>
+            </div>
+            <div class="confirm-actions">
+                <button id="confirm-modal-cancel" class="btn btn-confirm-cancel" data-i18n="confirm_cancel">Cancel</button>
+                <button id="confirm-modal-neutral" class="btn btn-confirm-cancel" style="display: none;"></button>
+                <button id="confirm-modal-ok" class="btn btn-confirm-ok" data-i18n="confirm_ok">OK</button>
+            </div>
+        </div>
+    </div>
+    <!-- Traffic limit input (KSU webui does not support window.prompt()) -->
+    <div id="traffic-limit-overlay" class="modal-overlay confirm-overlay" style="display: none;">
+        <div class="modal-window confirm-window">
+            <div class="modal-body confirm-body">
+                <p id="traffic-limit-title"></p>
+                <div class="traffic-limit-fields">
+                    <input id="traffic-limit-value" type="text" inputmode="decimal" autocomplete="off" class="traffic-limit-input">
+                    <select id="traffic-limit-unit" class="traffic-limit-input">
+                        <option value="1048576">MB</option>
+                        <option value="1073741824">GB</option>
+                    </select>
+                </div>
+                <small class="ip-hunter-hint" data-i18n="traffic_limit_hint">Counts what the device sends. Empty or 0 removes the limit.</small>
+                <small class="traffic-limit-error" id="traffic-limit-error"></small>
+            </div>
+            <div class="confirm-actions">
+                <button id="traffic-limit-cancel" class="btn btn-confirm-cancel" data-i18n="confirm_cancel">Cancel</button>
+                <button id="traffic-limit-ok" class="btn btn-confirm-ok" data-i18n="confirm_ok">OK</button>
+            </div>
+        </div>
+    </div>
+    <!-- External connect request (magicv2ray://connect): asks like Shizuku's permission dialog.
+         Who asks and the server are always visible; there is no details section. -->
+    <div id="ext-modal-overlay" class="ext-scrim" style="display: none;">
+        <div class="ext-dialog" role="dialog" aria-modal="true" aria-labelledby="ext-question">
+            <div class="ext-dialog-icon">
+                <img id="ext-icon" alt="" style="display:none;">
+                <svg id="ext-icon-fallback" width="40" height="40" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5l8-3zm0 6a2.5 2.5 0 0 0-1 4.8V16h2v-3.2A2.5 2.5 0 0 0 12 8z"/></svg>
+            </div>
+            <h3 id="ext-question" class="ext-question"></h3>
+            <div class="ext-who" id="ext-caller-pkg"></div>
+            <div class="ext-server" id="ext-node"></div>
+            <p id="ext-warnings" class="ext-warn" style="display:none;"></p>
+            <div class="ext-actions">
+                <button id="ext-modal-always" class="ext-act" data-i18n="ext_btn_always">Always allow</button>
+                <button id="ext-modal-ok" class="ext-act" data-i18n="ext_btn_once">Allow once</button>
+                <button id="ext-modal-cancel" class="ext-act" data-i18n="ext_btn_deny">Deny</button>
+            </div>
+        </div>
+    </div>
+    <!-- "How apps connect" help, opened by the (?) button of the Access permissions tab -->
+    <div id="access-help-overlay" class="ext-scrim" style="display: none;">
+        <div class="ext-dialog ext-help" role="dialog" aria-modal="true" aria-labelledby="access-help-title">
+            <h3 id="access-help-title" class="ext-question" data-i18n="access_howto_title">How apps connect</h3>
+            <small class="ext-hint ext-help-text" data-i18n="access_howto_text">Link (websites and apps), with the uri URL-encoded.</small>
+            <pre class="ext-uri ext-code">magicv2ray://connect?uri=socks%3A%2F%2F127.0.0.1%3A4311&amp;name=My%20app&amp;exclude=com.example.app
+magicv2ray://disconnect
+
+action  com.huskydg.magicv2ray.action.CONNECT
+extras  uri, name, exclude</pre>
+            <div class="ext-actions">
+                <button id="access-help-close" class="ext-act" data-i18n="access_help_close">Close</button>
+            </div>
+        </div>
+    </div>
+    <!-- Activity log of one app, opened from its card in the Access permissions tab -->
+    <div id="access-log-overlay" class="ext-scrim" style="display: none;">
+        <div class="ext-dialog ext-help" role="dialog" aria-modal="true" aria-labelledby="access-log-title">
+            <h3 id="access-log-title" class="ext-question"></h3>
+            <small id="access-log-pkg" class="ext-hint"></small>
+            <div id="access-log-list" class="access-log-list"></div>
+            <div id="access-log-empty" class="hosts-empty-state" style="display:none;">
+                <span data-i18n="applog_empty">Nothing logged for this app yet.</span>
+            </div>
+            <div class="ext-actions">
+                <button id="access-log-clear" class="ext-act" data-i18n="applog_clear">Clear log</button>
+                <button id="access-log-close" class="ext-act" data-i18n="access_help_close">Close</button>
+            </div>
+        </div>
+    </div>
+    <div id="edit-node-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeEditNodeModal()">←</button>
+                <h2 id="modal-edit-title-text" data-i18n="modal_edit_title">Config settings</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveEditedNode()">✓</button>
+            </header>
+            <div class="modal-body">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_remarks">Remarks</label>
+                    <input type="text" id="edit-remarks">
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_address">Address</label>
+                    <input type="text" id="edit-address">
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_port">Port</label>
+                    <input type="number" id="edit-port">
+                </div>
+                <div class="edit-item-field" id="field-group-uuid">
+                    <label data-i18n="lbl_id">ID / Password</label>
+                    <input type="text" id="edit-uuid">
+                </div>
+                <!-- VLESS Encryption (post-quantum, outbound `encryption` field —
+                     the client-side counterpart of the server's `decryption`).
+                     Free-text since the value is a dot-separated block string,
+                     e.g. mlkem768x25519plus.native.600s.100-111-1111.75-0-111.50-0-3333.<auth>
+                     Leave empty / "none" to disable. -->
+                <div class="edit-item-field" id="field-group-vless-encryption" style="display:none;">
+                    <label data-i18n="lbl_vless_encryption">VLESS Encryption</label>
+                    <input type="text" id="edit-vless-encryption" spellcheck="false" placeholder="none">
+                    <small class="field-hint" data-i18n="hint_vless_encryption">Post-quantum VLESS Encryption string (mlkem768x25519plus.native.600s...). Leave empty or "none" to disable.</small>
+                </div>
+                <div id="subfields-vmess" class="conditional-fields">
+                    <div class="edit-item-field" id="field-group-alterid">
+                        <label data-i18n="lbl_alterid">Alter ID</label>
+                        <input type="number" id="edit-alterid" min="0" placeholder="0">
+                    </div>
+                </div>
+                <div class="edit-item-field" id="field-group-encryption">
+                    <label data-i18n="lbl_encryption">Encryption</label>
+                    <select id="edit-encryption">
+                        <option value="auto">auto</option>
+                        <option value="none">none</option>
+                        <option value="zero">zero</option>
+                        <option value="aes-128-gcm">aes-128-gcm</option>
+                        <option value="chacha20-poly1305">chacha20-poly1305</option>
+                    </select>
+                </div>
+                <div class="edit-item-field" id="field-group-flow">
+                    <label data-i18n="lbl_flow">Flow</label>
+                    <select id="edit-flow">
+                        <option value="">none</option>
+                        <option value="xtls-rprx-vision">xtls-rprx-vision</option>
+                        <option value="xtls-rprx-vision-udp443">xtls-rprx-vision-udp443</option>
+                    </select>
+                </div>
+
+                <!-- Shadowsocks encryption method -->
+                <div class="edit-item-field" id="field-group-ss-method" style="display:none;">
+                    <label data-i18n="lbl_ss_method">Encryption Method</label>
+                    <select id="edit-ss-method">
+                        <option value="aes-256-gcm">aes-256-gcm</option>
+                        <option value="aes-128-gcm">aes-128-gcm</option>
+                        <option value="chacha20-poly1305">chacha20-poly1305</option>
+                        <option value="xchacha20-poly1305">xchacha20-poly1305</option>
+                        <option value="2022-blake3-aes-128-gcm">2022-blake3-aes-128-gcm</option>
+                        <option value="2022-blake3-aes-256-gcm">2022-blake3-aes-256-gcm</option>
+                        <option value="2022-blake3-chacha20-poly1305">2022-blake3-chacha20-poly1305</option>
+                        <option value="none">none</option>
+                        <option value="plain">plain</option>
+                    </select>
+                </div>
+
+                <!-- WireGuard-specific fields -->
+                <div id="subfields-wireguard" class="conditional-fields" style="display:none;">
+                    <div class="edit-item-field" style="flex-basis:100%;">
+                        <button type="button" id="btn-generate-warp" class="btn btn-secondary" onclick="generateWarpAccount()" data-i18n="btn_generate_warp" style="width:100%;">🌐 Generate built-in WARP account</button>
+                        <small data-i18n="hint_generate_warp" style="opacity:.7;display:block;margin-top:4px;">Registers a free Cloudflare WARP account and fills the fields below. Run again anytime for a new account.</small>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_wg_secret_key">Secret Key (Private Key)</label>
+                        <input type="text" id="edit-wg-secret-key" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_wg_public_key">Server Public Key</label>
+                        <input type="text" id="edit-wg-public-key" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_wg_preshared_key">Pre-Shared Key (optional)</label>
+                        <input type="text" id="edit-wg-preshared-key" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_wg_reserved">Reserved (optional)</label>
+                        <input type="text" id="edit-wg-reserved" placeholder="0,0,0">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_wg_local_address">Local Address</label>
+                        <input type="text" id="edit-wg-local-address" placeholder="172.16.0.2/32">
+                    </div>
+                    <div class="edit-item-field">
+                        <label>MTU</label>
+                        <input type="number" id="edit-wg-mtu" placeholder="1420" min="576" max="1500">
+                    </div>
+                </div>
+
+                <!-- Hysteria2-specific fields -->
+                <div id="subfields-hysteria2" class="conditional-fields" style="display:none;">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_obfs_type">Obfs Type</label>
+                        <select id="edit-hy2-obfs-type" onchange="_updateHy2ObfsVisibility()">
+                            <option value="none" data-i18n="opt_hy2_obfs_none">None</option>
+                            <option value="salamander">salamander</option>
+                            <option value="gecko">gecko</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field" id="field-hy2-obfs-password">
+                        <label data-i18n="lbl_hy2_obfs_password">Obfs Password (optional)</label>
+                        <input type="text" id="edit-hy2-obfs-password" placeholder="">
+                    </div>
+                    <div class="edit-item-field" id="field-hy2-min-packet" style="display:none;">
+                        <label data-i18n="lbl_hy2_min_packet">Min packet size (optional, default 512)</label>
+                        <input type="number" id="edit-hy2-min-packet" placeholder="512" min="1">
+                    </div>
+                    <div class="edit-item-field" id="field-hy2-max-packet" style="display:none;">
+                        <label data-i18n="lbl_hy2_max_packet">Max packet size (optional, default 1200)</label>
+                        <input type="number" id="edit-hy2-max-packet" placeholder="1200" min="1">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_port_hopping">Port Hopping Range</label>
+                        <input type="text" id="edit-hy2-port-hopping" placeholder="e.g. 20000-30000">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_hop_interval">Hop Interval (seconds)</label>
+                        <input type="number" id="edit-hy2-hop-interval" placeholder="30" min="1">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_bandwidth_down">Bandwidth Down</label>
+                        <input type="text" id="edit-hy2-bandwidth-down" placeholder="100m">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_bandwidth_up">Bandwidth Up</label>
+                        <input type="text" id="edit-hy2-bandwidth-up" placeholder="20m">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_tls">TLS (SNI)</label>
+                        <input type="text" id="edit-hy2-sni" placeholder="example.com">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_ech">echConfigList</label>
+                        <input type="text" id="edit-hy2-ech" placeholder="base64 echConfigList">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_hy2_pcs">Certificate fingerprint (SHA-256)</label>
+                        <input type="text" id="edit-hy2-pcs" placeholder="base64 or hex sha256">
+                    </div>
+                    <div class="edit-item-field">
+                        <label><input type="checkbox" id="edit-hy2-allowinsecure"> <span data-i18n="lbl_hy2_allowinsecure">Allow insecure (skip certificate check)</span></label>
+                    </div>
+                </div>
+
+                <!-- MASQUE-specific fields (CONNECT-IP, RFC 9484) -->
+                <div id="subfields-masque" class="conditional-fields" style="display:none;">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_http_version">HTTP version</label>
+                        <select id="edit-masque-alpn">
+                            <option value="h2,http/1.1">h2,http/1.1</option>
+                            <option value="h2">h2</option>
+                            <option value="http/1.1">http/1.1</option>
+                            <option value="h3,h2,http/1.1">h3,h2,http/1.1</option>
+                            <option value="h3,h2">h3,h2</option>
+                            <option value="h3" selected>h3</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_sni">TLS SNI (serverName)</label>
+                        <input type="text" id="edit-masque-sni" placeholder="consumer-masque.cloudflareclient.com">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_fp">TLS fingerprint (HTTP/2 only)</label>
+                        <select id="edit-masque-fp">
+                            <option value="">none</option>
+                            <option value="chrome">chrome</option>
+                            <option value="firefox">firefox</option>
+                            <option value="safari">safari</option>
+                            <option value="ios">ios</option>
+                            <option value="android">android</option>
+                            <option value="edge">edge</option>
+                            <option value="360">360</option>
+                            <option value="qq">qq</option>
+                            <option value="random">random</option>
+                            <option value="randomized">randomized</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_host">Host (:authority, optional)</label>
+                        <input type="text" id="edit-masque-host" placeholder="example.com">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_path">Path (URI template, optional)</label>
+                        <input type="text" id="edit-masque-path" placeholder="/.well-known/masque/ip/{target}/{ipproto}/">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_headers">Extra HTTP headers (JSON, optional)</label>
+                        <textarea id="edit-masque-headers" rows="3" spellcheck="false" placeholder='{"Authorization":"Bearer ..."}'></textarea>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_remote_dns">Remote DNS in tunnel (optional)</label>
+                        <input type="text" id="edit-masque-dns" placeholder="1.1.1.1,2606:4700:4700::1111">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_pcs">Pinned cert SHA256 (optional)</label>
+                        <input type="text" id="edit-masque-pcs" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_vcn">Verify cert by name (optional)</label>
+                        <input type="text" id="edit-masque-vcn" placeholder="">
+                    </div>
+                    <div class="modal-section-divider" style="flex-basis:100%;" data-i18n="lbl_masque_warp_title">CLOUDFLARE WARP (optional)</div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_warp_private_key">Device private key (P-256)</label>
+                        <input type="text" id="edit-masque-wpk" placeholder="MHcCAQEE...">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_warp_public_key">Edge public key (P-256)</label>
+                        <input type="text" id="edit-masque-wpub" placeholder="MFkwEwYHKoZIzj0CAQYI...">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_masque_tunnel_address">Tunnel address</label>
+                        <input type="text" id="edit-masque-address" placeholder="172.16.0.2/32,2606:4700:110:8a36::2/128">
+                        <small class="field-hint" data-i18n="hint_masque_warp">With a WARP private key set, username/password are ignored. The key must be P-256.</small>
+                    </div>
+                </div>
+
+                <!-- SOCKS / HTTP proxy auth fields (also used by MASQUE for Basic auth) -->
+                <div id="subfields-proxy-auth" class="conditional-fields" style="display:none;">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_proxy_username">Username (optional)</label>
+                        <input type="text" id="edit-proxy-username" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_proxy_password">Password (optional)</label>
+                        <input type="text" id="edit-proxy-password" placeholder="">
+                    </div>
+                </div>
+
+                <!-- TRANSPORT section (vmess/vless/trojan/shadowsocks; hidden for WG / Hysteria2 / SOCKS / HTTP) -->
+                <div id="section-transport-wrapper">
+                <div class="modal-section-divider" data-i18n="categories_title">TRANSPORT</div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_transport_net">Network</label>
+                    <select id="edit-network" onchange="updateEditFormVisibility()">
+                        <option value="tcp">tcp</option>
+                        <option value="kcp">kcp</option>
+                        <option value="ws">ws</option>
+                        <option value="httpupgrade">httpupgrade</option>
+                        <option value="xhttp">xhttp</option>
+                        <option value="h2">h2</option>
+                        <option value="grpc">grpc</option>
+                        <option value="xdrive">xdrive</option>
+                    </select>
+                </div>
+
+                <!-- TCP: Header Type -->
+                <div class="edit-item-field" id="field-group-header-type">
+                    <label data-i18n="lbl_header_type">Header Type</label>
+                    <select id="edit-header-type" onchange="updateEditFormVisibility()">
+                        <option value="none">none</option>
+                        <option value="http">http</option>
+                    </select>
+                </div>
+                <!-- TCP: HTTP Host (shown when header-type=http) -->
+                <div id="subfields-tcp-http" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_tcp_http_host">HTTP Host</label>
+                        <input type="text" id="edit-tcp-http-host" placeholder="example.com">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_tcp_http_path">HTTP Path</label>
+                        <input type="text" id="edit-tcp-http-path" placeholder="/">
+                    </div>
+                </div>
+
+                <!-- KCP subfields -->
+                <div id="subfields-kcp" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_kcp_header">Header Type</label>
+                        <select id="edit-kcp-header">
+                            <option value="none">none</option>
+                            <option value="srtp">srtp</option>
+                            <option value="utp">utp</option>
+                            <option value="wechat-video">wechat-video</option>
+                            <option value="dtls">dtls</option>
+                            <option value="wireguard">wireguard</option>
+                            <option value="dns">dns</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_kcp_host">Host</label>
+                        <input type="text" id="edit-kcp-host" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_kcp_seed">KCP Seed</label>
+                        <input type="text" id="edit-kcp-seed" placeholder="">
+                    </div>
+                </div>
+
+                <!-- WS subfields -->
+                <div id="subfields-ws" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_ws_path">WebSocket Path</label>
+                        <input type="text" id="edit-ws-path" placeholder="/">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_ws_host">WebSocket Host</label>
+                        <input type="text" id="edit-ws-host">
+                    </div>
+                </div>
+
+                <!-- HTTPUpgrade subfields -->
+                <div id="subfields-httpupgrade" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_httpupgrade_host">HTTPUpgrade Host</label>
+                        <input type="text" id="edit-httpupgrade-host" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_httpupgrade_path">HTTPUpgrade Path</label>
+                        <input type="text" id="edit-httpupgrade-path" placeholder="/">
+                    </div>
+                </div>
+
+                <!-- XHTTP subfields -->
+                <div id="subfields-xhttp" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xhttp_mode">XHTTP Mode</label>
+                        <select id="edit-xhttp-mode">
+                            <option value="auto">auto</option>
+                            <option value="packet-up">packet-up</option>
+                            <option value="stream-up">stream-up</option>
+                            <option value="stream-one">stream-one</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xhttp_host">XHTTP Host</label>
+                        <input type="text" id="edit-xhttp-host" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xhttp_path">XHTTP Path</label>
+                        <input type="text" id="edit-xhttp-path" placeholder="/">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xhttp_extra">XHTTP Extra</label>
+                        <textarea id="edit-xhttp-extra" rows="3" placeholder='{"noGRPCHeader":false}'></textarea>
+                    </div>
+                </div>
+
+                <!-- XDRIVE subfields (VLESS only; mux is always forced on) -->
+                <div id="subfields-xdrive" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xdrive_service">xdrive service</label>
+                        <select id="edit-xdrive-service">
+                            <option value="google-drive">google-drive</option>
+                            <option value="s3">s3</option>
+                            <option value="template">template</option>
+                            <option value="local">local</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xdrive_folder">xdrive remote folder</label>
+                        <input type="text" id="edit-xdrive-folder" placeholder="/xdrive/remote/folder">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xdrive_secrets">xdrive secrets</label>
+                        <input type="text" id="edit-xdrive-secrets" placeholder="secret-key" autocomplete="off" spellcheck="false">
+                        <small class="field-hint" data-i18n="hint_xdrive_secrets">Comma-separated (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken]).</small>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_xdrive_extra">xdrive extra (JSON)</label>
+                        <textarea id="edit-xdrive-extra" rows="3" spellcheck="false" placeholder='{ "xdriveobj" : "value" }'></textarea>
+                        <small class="field-hint" data-i18n="hint_xdrive_extra">Raw XDriveObject JSON (s3, template, xmux, eagerWindowMs...). Mux is always enabled for xdrive; VLESS encryption is required.</small>
+                    </div>
+                </div>
+
+                <!-- H2 subfields -->
+                <div id="subfields-h2" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_h2_host">H2 Host</label>
+                        <input type="text" id="edit-h2-host" placeholder="">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_h2_path">H2 Path</label>
+                        <input type="text" id="edit-h2-path" placeholder="/">
+                    </div>
+                </div>
+
+                <!-- gRPC subfields -->
+                <div id="subfields-grpc" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_grpc_mode">gRPC mode</label>
+                        <select id="edit-grpc-mode">
+                            <option value="gun">gun</option>
+                            <option value="multi">multi</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_grpc_auth">gRPC Authority</label>
+                        <input type="text" id="edit-grpc-auth">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_grpc_service">gRPC serviceName</label>
+                        <input type="text" id="edit-grpc-service">
+                    </div>
+                </div>
+
+                </div><!-- end section-transport-wrapper -->
+
+                <!-- FINALMASK section (streamSettings.finalmask).
+                     Network-agnostic: it sits alongside tcpSettings/tlsSettings
+                     rather than inside them, so it is shown for the classic
+                     protocols AND for Hysteria2 (quicParams / udpHop / salamander). -->
+                <div id="section-finalmask-wrapper">
+                <div class="modal-section-divider" data-i18n="lbl_finalmask">FINALMASK</div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_finalmask_json">FinalMask (JSON)</label>
+                    <textarea id="edit-finalmask" rows="6" spellcheck="false" placeholder='{"tcp":[{"type":"fragment","settings":{"packets":"tlshello","lengths":["3-5"],"delays":["10-20"]}}],"udp":[],"quicParams":{"congestion":"bbr"}}'></textarea>
+                    <small class="field-hint" data-i18n="hint_finalmask">Full FinalMaskObject: keys tcp / udp / quicParams. Leave empty to disable.</small>
+                </div>
+                </div><!-- end section-finalmask-wrapper -->
+
+                <!-- SECURITY section (vmess/vless/trojan/shadowsocks; hidden for WireGuard / SOCKS / HTTP / Hysteria2) -->
+                <div id="section-security-wrapper">
+                <div class="modal-section-divider" data-i18n="lbl_tls">SECURITY</div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_tls">TLS</label>
+                    <select id="edit-security" onchange="updateEditFormVisibility()">
+                        <option value="none">none</option>
+                        <option value="tls">tls</option>
+                        <option value="reality">reality</option>
+                    </select>
+                </div>
+
+                <div id="subfields-tls" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_sni">SNI</label>
+                        <input type="text" id="edit-sni">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_fingerprint">Fingerprint</label>
+                        <select id="edit-fingerprint">
+                            <option value="">none</option>
+                            <option value="chrome">chrome</option>
+                            <option value="firefox">firefox</option>
+                            <option value="safari">safari</option>
+                            <option value="ios">ios</option>
+                            <option value="android">android</option>
+                            <option value="edge">edge</option>
+                            <option value="360">360</option>
+                            <option value="qq">qq</option>
+                            <option value="random">random</option>
+                            <option value="randomized">randomized</option>
+                        </select>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_alpn">ALPN</label>
+                        <select id="edit-alpn">
+                            <option value="">(default)</option>
+                            <option value="h2,http/1.1">h2,http/1.1</option>
+                            <option value="h2">h2</option>
+                            <option value="http/1.1">http/1.1</option>
+                            <option value="h3,h2,http/1.1">h3,h2,http/1.1</option>
+                            <option value="h3,h2">h3,h2</option>
+                            <option value="h3">h3</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div id="subfields-tls-only" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <div class="setting-item-row toggle-row setting-row-removed">
+                            <label data-i18n="lbl_allowinsecure" class="label-strike">Allow Insecure</label>
+                            <input type="checkbox" id="edit-allowinsecure" disabled>
+                        </div>
+                        <div class="warning-text-danger" data-i18n="warn_allowinsecure_removed">This option has been removed by Xray-core and can no longer be used. It will never be written into the config.</div>
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_pcs">Pinned Cert SHA256</label>
+                        <input type="text" id="edit-pcs" placeholder="base64 or hex sha256">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_vcn">Verify Peer Cert By Name</label>
+                        <input type="text" id="edit-vcn" placeholder="cert.example.com">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_ech">ECH Config List</label>
+                        <input type="text" id="edit-ech" placeholder="base64 echConfigList">
+                    </div>
+                </div>
+
+                <div id="subfields-reality" class="conditional-fields">
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_pbk">Public Key</label>
+                        <input type="text" id="edit-pbk">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_sid">Short ID</label>
+                        <input type="text" id="edit-sid">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_spx">SpiderX</label>
+                        <input type="text" id="edit-spx" placeholder="/">
+                    </div>
+                    <div class="edit-item-field">
+                        <label data-i18n="lbl_pqv">Post-Quantum Verify (pqv)</label>
+                        <input type="text" id="edit-pqv" placeholder="mldsa65Verify">
+                    </div>
+                </div>
+                </div><!-- end section-security-wrapper -->
+
+                <div id="section-category-wrapper">
+                <div class="modal-section-divider" data-i18n="lbl_node_category">CATEGORY</div>
+                <div class="edit-item-field" id="edit-category-field">
+                    <label data-i18n="lbl_node_category">Category</label>
+                    <select id="edit-node-category"></select>
+                </div>
+                </div><!-- end section-category-wrapper -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Proxy Chain Modal -->
+    <div id="proxy-chain-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeProxyChainModal()">←</button>
+                <h2 data-i18n="modal_proxy_chain_title">Add Proxy Chain</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveProxyChain()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 18px;">
+                <div class="chain-info-box" data-i18n="proxy_chain_desc">
+                    Traffic flows: Client → Hop 1 → Hop 2 → … → Hop N → Internet.<br>
+                    Each hop's traffic is tunneled inside the previous hop.
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_chain_name">Chain Name</label>
+                    <input type="text" id="chain-name" placeholder="My Proxy Chain">
+                </div>
+                <div id="chain-hop-list" class="chain-hop-list"></div>
+                <div class="chain-arrow">↓</div>
+                <div class="chain-internet-label" data-i18n="chain_internet">🌐 Internet</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Routing Presets Modal -->
+    <div id="import-routing-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeImportRoutingModal()">←</button>
+                <h2 data-i18n="modal_import_rules_title">Import Presets from JSON</h2>
+                <button class="modal-icon-btn check-btn" onclick="importRoutingRulesFromJson()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="chain-info-box" data-i18n="import_rules_desc">
+                    Paste a routing rule preset JSON array below. Unlocked rules will be replaced; locked rules are kept.
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_rules_import_url">Import from URL</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="text" id="import-routing-url" data-i18n-placeholder="import_rules_url_placeholder" placeholder="https://example.com/rules.json" style="flex: 1;">
+                        <button class="modal-icon-btn" onclick="fetchRoutingPresetFromUrl()" data-i18n="btn_fetch" style="width: auto; padding: 0 14px;">Fetch</button>
+                    </div>
+                </div>
+                <textarea id="import-routing-textarea" data-i18n-placeholder="import_rules_placeholder" placeholder='[{"remarks":"...","domain":["geosite:google"],"outboundTag":"proxy"}]' style="height: 240px;"></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- Geo database download modal -->
+    <div id="geo-download-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="geoCloseDownload()">←</button>
+                <h2 data-i18n="geo_menu_download">Download geo database from URL</h2>
+                <button class="modal-icon-btn check-btn" id="geo-dl-btn" onclick="geoDownload()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="chain-info-box" data-i18n="geo_dl_desc">
+                    Direct link to a .dat file. It is saved under the file name in the link, replacing a custom file of the same name.
+                </div>
+                <div class="edit-item-field">
+                    <input type="text" id="geo-dl-url" data-i18n-placeholder="geo_url_placeholder" placeholder="https://example.com/geoip.dat" autocapitalize="off" autocomplete="off" spellcheck="false">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Routing Rule Modal -->
+    <div id="routing-rule-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeRoutingRuleModal()">←</button>
+                <h2 id="routing-rule-modal-title" data-i18n="modal_add_rule_title">Add Routing Rule</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveRoutingRule()">✓</button>
+            </header>
+            <div class="modal-body">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_remarks">Remarks</label>
+                    <input type="text" id="rule-remarks">
+                </div>
+
+                <div class="setting-item-row toggle-row" style="padding: 0 4px;">
+                    <label for="rule-locked"><span data-i18n="lbl_rule_locked">Locked, keep this rule when import presets</span></label>
+                    <input type="checkbox" id="rule-locked">
+                </div>
+
+                <div class="modal-section-divider" data-i18n="modal_section_rule_settings">Routing Rule Settings</div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_domain">domain</label>
+                    <input type="text" id="rule-domain" data-i18n-placeholder="rule_match_placeholder" placeholder="Separated by commas(,), e.g. google.com">
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_ip">ip</label>
+                    <input type="text" id="rule-ip" data-i18n-placeholder="rule_match_placeholder" placeholder="Separated by commas(,), e.g. 1.1.1.1">
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_port">port</label>
+                    <input type="text" id="rule-port" placeholder="443 or 1000-2000">
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_source_ip">sourceIP</label>
+                    <input type="text" id="rule-source-ip" data-i18n-placeholder="rule_match_placeholder" placeholder="Separated by commas(,), e.g. 192.168.43.0/24" autocapitalize="off" autocomplete="off" spellcheck="false">
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_source_port">sourcePort</label>
+                    <input type="text" id="rule-source-port" placeholder="443 or 1000-2000" autocomplete="off">
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_process">process</label>
+                    <input type="text" id="rule-process" data-i18n-placeholder="ph_rule_process" placeholder="com.example.app, __unknown_apps__" autocapitalize="off" autocomplete="off" spellcheck="false">
+                    <div class="rule-process-actions">
+                        <button type="button" class="log-filter-chip" onclick="openProcessPicker()" data-i18n="btn_process_pick">Pick apps</button>
+                        <button type="button" class="log-filter-chip" onclick="addUnknownAppsToProcess()" data-i18n="btn_process_unknown">__unknown_apps__</button>
+                    </div>
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_protocol">protocol</label>
+                    <input type="text" id="rule-protocol" placeholder="http,tls,bittorrent">
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_network">network</label>
+                    <select id="rule-network">
+                        <option value="">tcp,udp</option>
+                        <option value="tcp">tcp</option>
+                        <option value="udp">udp</option>
+                    </select>
+                </div>
+
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_outbound_tag">outboundTag</label>
+                    <select id="rule-outbound">
+                        <option value="proxy" data-i18n="opt_outbound_proxy">proxy</option>
+                        <option value="direct" data-i18n="opt_outbound_direct">direct</option>
+                        <option value="block" data-i18n="opt_outbound_block">block</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Process (app) picker for routing rules -->
+    <div id="process-picker-modal" class="modal-overlay" style="display: none; z-index: 2100;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeProcessPicker()">←</button>
+                <h2 data-i18n="modal_process_picker_title">Select apps</h2>
+                <button class="modal-icon-btn check-btn" onclick="confirmProcessPicker()">✓</button>
+            </header>
+            <div class="modal-body">
+                <div class="hosts-search-bar">
+                    <input type="text" id="process-picker-search" oninput="onProcessPickerSearch()"
+                           data-i18n-placeholder="ph_exclude_search" placeholder="Search app name or package...">
+                </div>
+                <div id="process-picker-filter" class="log-filter-bar">
+                    <button class="log-filter-chip active" data-filter="user" onclick="setProcessPickerFilter('user')" data-i18n="exclude_filter_user">User</button>
+                    <button class="log-filter-chip" data-filter="system" onclick="setProcessPickerFilter('system')" data-i18n="exclude_filter_system">System</button>
+                    <button class="log-filter-chip" data-filter="all" onclick="setProcessPickerFilter('all')" data-i18n="exclude_filter_all">All</button>
+                    <button class="log-filter-chip" data-filter="picked" onclick="setProcessPickerFilter('picked')" data-i18n="process_filter_picked">Selected</button>
+                </div>
+                <div id="process-picker-loading" style="display:none; padding: 16px; text-align: center;" data-i18n="exclude_loading">Loading apps...</div>
+                <div id="process-picker-empty" style="display:none; padding: 16px; text-align: center;" data-i18n="exclude_empty">No apps found</div>
+                <div id="process-picker-list" class="exclude-list-container" onscroll="onProcessPickerScroll()"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Custom Host Modal -->
+    <div id="hosts-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeHostModal()">←</button>
+                <h2 id="hosts-modal-title" data-i18n="modal_add_host_title">Add Host</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveHostEntry()">✓</button>
+            </header>
+            <div class="modal-body">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_domain">domain</label>
+                    <input type="text" id="host-domain-input" data-i18n-placeholder="ph_host_domain" placeholder="example.com or domain:googleapis.cn">
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_host_ips">IP(s)</label>
+                    <input type="text" id="host-ips-input" data-i18n-placeholder="ph_host_ips" placeholder="1.2.3.4, 1.2.3.5">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DNS Servers Modal -->
+    <div id="dns-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeDnsModal()">←</button>
+                <h2 data-i18n="modal_dns_title">DNS servers</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveDnsModal()">✓</button>
+            </header>
+            <div class="modal-body dns-modal-body" id="dns-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- Edit Subscription Modal -->
+    <div id="edit-sub-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeEditSubModal()">←</button>
+                <h2 data-i18n="modal_edit_sub_title">Edit Subscription</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveEditedSubscription()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_sub_cat_name">Category Name</label>
+                    <input type="text" id="edit-sub-cat-name">
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_sub_url">Subscription URL</label>
+                    <input type="text" id="edit-sub-url" placeholder="https://...">
+                </div>
+                <div class="setting-item-row toggle-row" style="padding: 0;">
+                    <label class="toggle-switch">
+                        <span data-i18n="lbl_sub_dedup">Deduplicate configurations when fetching</span>
+                    </label>
+                    <input type="checkbox" id="edit-sub-dedup" checked>
+                    <span class="toggle-slider"></span>
+                </div>
+                <div class="setting-item-row toggle-row" style="padding: 0;">
+                    <label for="edit-sub-insecure">
+                        <span data-i18n="lbl_sub_insecure">Skip TLS certificate check</span>
+                        <small data-i18n="desc_sub_insecure">Unsafe — only for hosts with a self-signed certificate. Anyone on the network can then replace this subscription's contents.</small>
+                    </label>
+                    <input type="checkbox" id="edit-sub-insecure">
+                </div>
+                <div class="setting-item-row toggle-row" style="padding: 0;">
+                    <label for="edit-sub-autoupdate">
+                        <span data-i18n="lbl_sub_autoupdate">Auto update every hour</span>
+                        <small data-i18n="desc_sub_autoupdate">The service refreshes this subscription in the background; the new nodes are applied the next time you open this page.</small>
+                    </label>
+                    <input type="checkbox" id="edit-sub-autoupdate">
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_sub_useragent">User-Agent</label>
+                    <input type="text" id="edit-sub-useragent" placeholder="v2rayNG/2.2.3">
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Custom colour picker (App settings) -->
+    <div id="color-picker-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button type="button" class="modal-icon-btn" id="cp-cancel">←</button>
+                <h2 data-i18n="cp_title">Choose a color</h2>
+                <button type="button" class="modal-icon-btn check-btn" id="cp-ok">✓</button>
+            </header>
+            <div class="modal-body cp-body">
+                <div class="cp-preview-row">
+                    <div class="cp-preview" id="cp-preview"></div>
+                    <input type="text" id="cp-hex" class="cp-hex" maxlength="7" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Hex">
+                </div>
+                <label class="cp-slider"><span data-i18n="cp_hue">Hue</span><input type="range" id="cp-hue" min="0" max="360" step="1"></label>
+                <label class="cp-slider"><span data-i18n="cp_saturation">Saturation</span><input type="range" id="cp-sat" min="0" max="100" step="1"></label>
+                <label class="cp-slider"><span data-i18n="cp_brightness">Brightness</span><input type="range" id="cp-val" min="0" max="100" step="1"></label>
+                <div class="cp-swatches" id="cp-swatches"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Provider Website Modal -->
+    <div id="add-provider-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeAddProviderModal()">←</button>
+                <h2 data-i18n="modal_add_provider_title">Add provider website</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveNewProvider()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_provider_url">Provider website URL</label>
+                    <input type="url" id="add-provider-url" placeholder="https://example.com" autocapitalize="off" autocomplete="off" spellcheck="false">
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_sub_cat_name">Category Name</label>
+                    <input type="text" id="add-provider-name">
+                </div>
+                <small data-i18n="desc_provider_hint" style="color: var(--text-muted);">Open the VPN seller's website inside the app.</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Category Modal -->
+    <div id="add-category-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeAddCategoryModal()">←</button>
+                <h2 data-i18n="modal_add_category_title">Add category</h2>
+                <button class="modal-icon-btn check-btn" onclick="saveNewCategory()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_sub_cat_name">Category Name</label>
+                    <input type="text" id="add-category-name">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Move Node Modal -->
+    <div id="move-node-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeMoveNodeModal()">←</button>
+                <h2 data-i18n="modal_move_node_title">Move to category</h2>
+                <button class="modal-icon-btn check-btn" onclick="confirmMoveNode()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_move_target">Destination category</label>
+                    <select id="move-node-target"></select>
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_move_newcat">Or create a new category</label>
+                    <input type="text" id="move-node-newcat">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Policy Group Modal -->
+    <div id="policy-group-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closePolicyGroupModal()">←</button>
+                <h2 id="pg-modal-title" data-i18n="modal_add_pg_title">Add policy group</h2>
+                <button class="modal-icon-btn check-btn" onclick="savePolicyGroup()">✓</button>
+            </header>
+            <div class="modal-body" style="padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_pg_name">Name</label>
+                    <input type="text" id="pg-name">
+                </div>
+                <div class="edit-item-field" id="pg-container-field">
+                    <label data-i18n="lbl_pg_container">Save in category</label>
+                    <select id="pg-container"></select>
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_pg_type">Policy group type</label>
+                    <select id="pg-type">
+                        <option value="random" data-i18n="pg_type_random">Random (random)</option>
+                        <option value="roundRobin" data-i18n="pg_type_roundRobin">Round robin (roundRobin)</option>
+                        <option value="leastPing" data-i18n="pg_type_leastPing">Lowest ping (leastPing)</option>
+                        <option value="leastLoad" data-i18n="pg_type_leastLoad">Most stable (leastLoad)</option>
+                    </select>
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_pg_category">From category</label>
+                    <select id="pg-category"></select>
+                </div>
+                <div class="edit-item-field">
+                    <label data-i18n="lbl_pg_filter">Remark regex filter</label>
+                    <input type="text" id="pg-filter" data-i18n-placeholder="ph_pg_filter" placeholder="e.g. US|Singapore">
+                </div>
+                <p class="routing-strategy-hint" data-i18n="pg_probe_note">leastPing / leastLoad probe each node in the background (generate_204). If every node looks dead, traffic falls back to the main node.</p>
+            </div>
+        </div>
+    </div>
+    <!-- Settings export / import modal -->
+    <div id="sio-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-window">
+            <header class="modal-header">
+                <button class="modal-icon-btn" onclick="closeSettingsIoModal()" data-i18n-aria="pinfo_back" aria-label="Back">←</button>
+                <h2 id="sio-title">Export settings</h2>
+                <span style="width:46px"></span>
+            </header>
+            <div class="modal-body sio-body">
+                <p class="sio-hint" id="sio-hint"></p>
+                <div id="sio-source-actions" class="sio-actions" hidden>
+                    <button type="button" class="btn btn-secondary" onclick="sioImportFromFile()" data-i18n="sio_btn_from_file">From file</button>
+                    <button type="button" class="btn btn-secondary" onclick="sioImportFromClipboard()" data-i18n="sio_btn_from_clip">From clipboard</button>
+                    <input type="file" id="sio-file" accept=".json,application/json,text/plain,*/*" style="display:none;">
+                </div>
+                <div id="sio-scope-wrap">
+                    <div class="sio-selectrow">
+                        <button type="button" class="sio-link" onclick="sioToggleAll(true)" data-i18n="sio_select_all">Select all</button>
+                        <button type="button" class="sio-link" onclick="sioToggleAll(false)" data-i18n="sio_select_none">Select none</button>
+                    </div>
+                    <div id="sio-scopes" class="sio-scopes"></div>
+                    <p class="sio-warn" data-i18n="sio_warn">The file can contain node credentials and passwords. Keep it private.</p>
+                </div>
+                <div id="sio-actions-export" class="sio-actions" hidden>
+                    <button type="button" class="btn btn-primary" id="sio-save" onclick="sioSave()" data-i18n="sio_btn_save">Save to file</button>
+                    <button type="button" class="btn btn-secondary" id="sio-copy" onclick="sioCopy()" data-i18n="sio_btn_copy">Copy</button>
+                </div>
+                <div id="sio-actions-apply" class="sio-actions" hidden>
+                    <button type="button" class="btn btn-primary" id="sio-apply" onclick="sioApply()" data-i18n="sio_btn_apply">Apply selected</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="loading-overlay" class="modal-overlay" style="display: none; justify-content: center; align-items: center; z-index: 9999; backdrop-filter: blur(3px);">
+        <div style="background: rgba(0, 0, 0, 0.85); padding: 24px 40px; border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 16px; border: 1px solid #333; box-shadow: 0 8px 32px rgba(0,0,0,0.5);">
+            <div class="spinner"></div>
+            <div id="loading-text" style="color: #fff; font-size: 15px; font-weight: 500;" data-i18n="loading_please_wait">Please wait...</div>
+        </div>
+    </div>
+</body>
+</html>
